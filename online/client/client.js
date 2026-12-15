@@ -127,7 +127,7 @@ function snap(m){
  if(m.view!=null){
   view=m.view
   nav.forEach((n,i)=>n.classList.toggle('on',i===view))
-  fov=innerWidth<650?60:[37,42,49,51,56][view];resize()
+  fov=(innerWidth<650?phoneAngles:angles)[view];resize()
  }
  lastPacket='';lastMotion=0
 }

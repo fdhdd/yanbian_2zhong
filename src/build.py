@@ -18,6 +18,9 @@ def image(path):
 
 def build():
     script = read("main.js").replace("@audio@", read("preview.txt").strip())
+    layout = (ROOT / 'online/world.mjs').read_text('utf-8').split('export function destination')[0]
+    script = script.replace('/*@layout@*/', layout.replace('export ', ''))
+    script = script.replace('/*@entrances@*/', read('entrances.js'))
     for key, filename in {
         "sky": "sky.jpg", "bump": "snow-n.jpg", "ao": "ao.png",
         "ground": "ground.jpg", "noise": "noise.png",

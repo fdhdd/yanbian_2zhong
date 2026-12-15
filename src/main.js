@@ -91,6 +91,26 @@ const land=mesh(new T.PlaneGeometry(680,680).rotateX(-PI/2),mat(`
  float d1=length(vec2(min(abs(st.x-10.),abs(st.x-54.)),st.y+51.));
  float d2=length(vec2(mod(st.x+12.5,25.)-12.5,st.y-64.));
  c+=vec3(.39,.227,.072)*exp(-.039*min(d1*d1,d2*d2));
+ // Windswept road and stone paving below both entrances.
+ if(st.y>64.||st.x< -90.||st.x>80.&&st.y>6.){
+   bool side=st.x< -90.;
+   vec2 p=side?vec2(st.y-48.,-st.x+3.):vec2(st.x-23.5,st.y);
+   float d=abs(p.x);
+   float grit=n(st*2.4)*.18+n(st*.32)*.4+n1*.42;
+   vec2 t=abs(fract(st*vec2(1.1,1.67))-.5);
+   float seams=smoothstep(.47,.505,max(t.x,t.y))*(1.-smoothstep(10.,29.,dist));
+   if((p.y>63.&&d<15.)||(p.y>100.&&p.y<116.)){
+     float powder=smoothstep(.32,.67,grit+.16*cos(p.x*1.73)+.13*(n(st*vec2(1.,.07))-.5));
+     c=mix(c,vec3(.34,.377,.422)+lit*.081+grit*.14-seams*.1,.87-.81*powder);
+     c*=1.-.3*exp(-abs(p.y-102.)*.43);
+   }
+   if(p.y>116.&&p.y<136.){
+     float zebra=(1.-smoothstep(2.24,2.3,d))*smoothstep(.26,.32,fract(p.y*.86));
+     vec3 road=vec3(.203,.232,.273)+.21*grit+.061*grain+.32*zebra;
+     c=mix(road,c,smoothstep(.48,.69,grit+.18*sin(3.2*p.y)+.09*n(vec2(st.x*.032,st.y*2.))));
+   }
+   if(st.x>=80.&&st.x<87.&&st.y>6.&&st.y<35.)c=mix(c,vec3(.49,.393,.392),.54*smoothstep(.24,.7,grit));
+ }
  gl_FragColor=vec4(finish(fog(c,dir,dist)),1.);`));
 let solid=mat(`
  vec3 c=vC;
@@ -440,10 +460,10 @@ function building(x,z,w,d,levels,side,wall,close=false){
 }
 building(111,2,139,20,6,-1,0xc6c1b1,true);
 building(-66,-67,61,20,8,2,0xb7b3af,true);
-building(-124,9,102,21,6,1,0xaba6a4,true);
+building(-138,9,102,21,6,1,0xaba6a4,true);
 for(let s of [-1,1])for(let i=-3;i<=3;i++){
  let col=[0x998e89,0xa1a6b1,0x9a9794,0xaf9b96][floor(r()*4)];
- building(i*50, s*(125+r()*36),38+r()*9,19,(s<0&&abs(i)<3?4+floor(r()*2):6+floor(r()*9)),-2*s,col);
+ building(i*50, s*((s>0?173:125)+r()*36),38+r()*9,19,(s<0&&abs(i)<3?4+floor(r()*2):6+floor(r()*9)),-2*s,col);
  if(abs(i)<3)building(s*(149+r()*31),i*52,46,22,6+floor(r()*12),-s,col)
 }
 flush();
@@ -505,19 +525,6 @@ function fence(x,z,w,side){
  rod(p(0,3.2),p(w,3.2),.04,snow)
 }
 fence(-87,66,104,false);fence(30,66,57,false);fence(94,-42,108,true);fence(-105,-34,69,true);
-// South pedestrian entrance, and winter planting on both sides
-box(23.5,.48,82,9,.96,5,0x6d5660);
-box(23.5,1,82,9.12,.12,5.08,snow);
-box(23.5,1.74,82,3.4,1.43,2.1,0x8a3a39);
-for(let j=0;j<24;j++){
- let p=t=>[23.5+2.6*sin(t*6.7-2.4),2.22+t*6.15,82+1.1*cos(t*6.7-2.4)];
- rod(p(j/24),p((j+1)/24),.1+.52*sin(j*PI/24),0x992d30,.1+.52*sin((j+1)*PI/24),9)
-}
-for(let i of [-1,1]){
- box(23.5+i*14,2.3,94,13,4.6,7,0x9fa3a8);
- box(23.5+i*14,4.68,94,14,.33,8,snow);
- for(let j=-2;j<=2;j++)box(23.5+i*14+j*2.1,2.56,90.4,1.79,1.78,.25,j%2?0x344151:0xf2c990)
-}
 for(let c of [-17,14])for(let i of [-1,1]){
  let z=c+14.5*i;
  box(-94,.52,z,1.1,1.04,1.32,0x316066);box(-94,2.1,z,.19,3.3,.19,0x316066);
@@ -536,8 +543,8 @@ function lamp(x,z,h=7){
  glow(x+i*.74,h-.17,z,10,.059)
  }
 }
-for(let x=-75;x<=75;x+=25)lamp(x,64);
-for(let x of [-38,-17,10,54,75,90])lamp(x,-51,5.8);lamp(85,19)
+for(let x=-75;x<=75;x+=25)lamp(x===25?30:x,64);
+for(let x of [-38,-17,10,54,75,90])lamp(x,-51,5.8);lamp(87.44,19)
 flush();
 function birch(x,z,h){
  shadow(x,z,h*.82,h*.6);
@@ -611,15 +618,16 @@ for(let x of [20.5,41.5])snowbank(x,-49.94,4.2,.45,.10,x);
 for(let s of [-1,1]){
  for(let x of (s<0?[-36,-33,-20,-16,-13,8,11]:[52,56,63,70,75,90,94]))pine(x,-54-r()*2.7,5+r()*4)
  for(let x of (s<0?[-35,-14,9]:[54,68,91]))birch(x,-54,9+r()*4);
- for(let z=s==1?-20:35;z<60;z+=5.1)(r()<.6?birch:pine)(s*(88+r()*3),z,7+r()*7);
+ for(let z=s==1?-20:35;z<60;z+=5.1)if(s>0||z<38||z>57)(r()<.6?birch:pine)(s*(88+r()*3),z,7+r()*7);
  flush()
 }
-for(let x=-91;x<=91;x+=3.5){if(x>11&&x<35)continue;
+for(let x=-91;x<=91;x+=3.5){if(x>10&&x<37)continue;
  (r()<.58?birch:pine)(x,68+r()*6,7+r()*10);
  if(r()<.57)pine(x,76,8+r()*9)
 }
 for(let i=0;i<5;i++){let x=-76+i*2.9;pine(x,-49,5+r()*3)}
 flush();
+/*@entrances@*/
 effects();
 // Footprints stamped into the powder
 let tracks=canvasTex(96,200,(c,w,h)=>{
@@ -676,17 +684,17 @@ varying float opacity;
 void main(){float l=length((gl_PointCoord-.5)*vec2(1.09,.92));gl_FragColor=vec4(.984,.989,1.,opacity*(1.-smoothstep(.06,.5,l)));}`}));
 fall.frustumCulled=false;fall.renderOrder=10;scene.add(fall);
 let yaw=0,pitch=0,fov=54,tour=false,drag=null,keys={},view=0;
-const nav=[...$('nav').querySelectorAll('button')].slice(0,5);
-const views=[[2,39.4,.21,.064],[0,1,.325,.108],[42,6,1.065,.033],[6,47.2,2.16,.069],[19.3,-28,.295,.156]];
+const nav=[...$('nav').querySelectorAll('button')].slice(0,8);
+/*@layout@*/
 let timer;function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;clearTimeout(timer);timer=setTimeout(()=>$('toast').style.opacity=0,2100)}
 function spin(b){tour=b;$('tour').classList.toggle('on',b);$('tour').lastChild.textContent=b?'暂停环视':'自动环视'}
 function select(i){
  let [x,z,a,b]=views[i];camera.position.set(x,1.65,z);yaw=a;pitch=b;view=i;spin(false);
- nav.forEach((el,k)=>el.classList.toggle('on',i==k));fov=innerWidth<650?(i===4?72:57):[37,42,49,51,56][i];resize()
+ nav.forEach((el,k)=>el.classList.toggle('on',i==k));fov=(innerWidth<650?phoneAngles:angles)[i];resize()
 }
 function resize(){let w=innerWidth,h=innerHeight;renderer.setPixelRatio(min(max(1.65,devicePixelRatio),3,Math.sqrt(12582912/(w*h)),renderer.capabilities.maxTextureSize/max(w,h)));renderer.setSize(w,h);renderer.getDrawingBufferSize(vp.value);camera.aspect=w/h;camera.fov=fov;camera.updateProjectionMatrix()}
 nav.forEach((el,i)=>el.onclick=()=>select(i));
-window.addEventListener('resize',resize);select(location.hash==='#stairs'?4:0);window.addEventListener('hashchange',()=>select(location.hash==='#stairs'?4:0));
+window.addEventListener('resize',resize);select(({stairs:4,main:5,west:6,bars:7})[location.hash.slice(1)]||0);window.addEventListener('hashchange',()=>select(({stairs:4,main:5,west:6,bars:7})[location.hash.slice(1)]||0));
 $('tour').onclick=()=>spin(!tour);
 $('screen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{toast('可使用浏览器的全屏功能')}};
 function toggleUI(){ $('ui').classList.toggle('hide');$('music').hidden=true }
@@ -698,7 +706,7 @@ canvas.onpointermove=e=>{if(!drag)return;let dx=e.clientX-drag.x,dy=e.clientY-dr
 canvas.onpointerup=()=>{if(drag&&drag.d<6&&$('ui').classList.contains('hide'))toggleUI();drag=null};canvas.onpointercancel=()=>drag=null;
 canvas.onwheel=e=>{camera.fov=fov=max(14,min(82,fov+e.deltaY*.033));camera.updateProjectionMatrix()};
 window.onkeydown=e=>{if(e.ctrlKey||e.altKey||e.metaKey)return;let k=e.key.toLowerCase();keys[k]=true;if(e.repeat)return;
-if(k=='h')toggleUI();if('12345'.includes(k))select(Number(k)-1);if(k=='r')spin(!tour);if(k=='escape'){$('music').hidden=true;$('ui').classList.remove('hide')}};
+if(k=='h')toggleUI();if('12345678'.includes(k))select(Number(k)-1);if(k=='r')spin(!tour);if(k=='escape'){$('music').hidden=true;$('ui').classList.remove('hide')}};
 window.onkeyup=e=>keys[e.key.toLowerCase()]=false;window.onblur=()=>{keys={};drag=null};
 if(navigator.maxTouchPoints||innerWidth<650)$('hint').textContent='滑动环顾　·　点按下方切换位置';
 setTimeout(()=>$('hint').style.opacity=0,9500);
@@ -720,16 +728,8 @@ function frame(now){
  let vx=(keys.d?1:0)-(keys.a?1:0),vz=(keys.w?1:0)-(keys.s?1:0),speed=(keys.shift?8:3.9)*dt/max(1,Math.hypot(vx,vz));
  if(vx||vz){
  let p=camera.position,X=p.x+speed*(vx*cos(yaw)+vz*sin(yaw)),Z=p.z+speed*(vx*sin(yaw)-vz*cos(yaw));
- let dx=abs(X-axis);
- let nextY=0,ok=false;
- if(Z>=-70.9&&Z<-46.3&&dx<18.2){
-  if(Z>=-49.52&&!(X<13.1&&Z<-48.8))ok=true;
-  else if(Z>=-56.5&&dx>5.04){ok=true;nextY=min(deck,max(0,(-Z-49.91)*.15/.43))}
-  else if(Z<-56.5){ok=true;nextY=deck}
- }
- if(ok&&abs(p.y-1.65-nextY)<.44){p.x=X;p.z=Z;p.y=1.65+nextY}
- else if(Math.hypot(max(0,abs(X)-42),Z)<46.9&&!(abs(X)>52&&abs(X)<55&&abs(Z)<4.1)&&!(abs(X+82)<4&&Z<-16)&&!(abs(X-stage)<7.8&&Z<-45.91)){p.x=X;p.z=Z}
- else if(abs(X)<63&&Z>=42&&Z<=63&&![-34,-2,43].some(c=>abs(abs(X-c)-14.7)<1.2&&abs(Z-54.7)<1.1)){p.x=X;p.z=Z}
+ let y=surface(X,Z);
+ if(y!==null&&abs(p.y-1.65-y)<.44)p.set(X,1.65+y,Z);
  }
  camera.rotation.set(pitch,-yaw,0,'YXZ');wave(clock.value);
  renderer.render(scene,camera);requestAnimationFrame(frame)

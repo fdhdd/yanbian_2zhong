@@ -1,7 +1,30 @@
 // Coordinates in metres, eye height 1.65 m. Browser and room use the same collision rules.
-export const views = [[2,39.4,.21,.064],[0,1,.325,.108],[42,6,1.065,.033],[6,47.2,2.16,.069],[19.3,-28,.295,.156]]
+export const views = [[2,39.4,.21,.064],[0,1,.325,.108],[42,6,1.065,.033],[6,47.2,2.16,.069],[19.3,-28,.295,.156],
+  [27.5,136,-.155,.207],[-114.8,51.9,1.37,.209],[84.36,30.58,-.37,.052]]
+export const angles=[37,42,49,51,56,41,46,48]
+export const phoneAngles=[57,57,57,57,72,94,100,79]
 export const snowAt = [4.59,33.3]
 export function surface(x,z) {
+  // South forecourt. Leave passages on either side of the plaque and sculpture.
+  if(z>62.99&&z<=141&&x>11&&x<36){
+    if(z<67&&(x<17.6||x>29.4))return null
+    if(z<79&&(x<14.6||x>34))return null
+    if(Math.abs(x-23.5)<4.3&&Math.abs(z-80)<2.8)return null
+    if(Math.abs(z-102)<1.8&&(Math.abs(x-23.5)<4.95||Math.abs(x-23.5)>6.55))return null
+    if(z>98&&z<106&&(x<11.7||x>35.5))return null
+    return 0
+  }
+  // West arch and the path behind the outdoor courts.
+  if(x>=-117&&x< -62&&z>42.4&&z<53.5){
+    if(Math.abs(x+99)<1.8&&(z<46.5||z>49.92))return null
+    if(Math.abs(x+105)<.37&&z<47.19)return null
+    return 0
+  }
+  // Exercise lane along the eastern curve.
+  if(x>=76&&x<86.45&&z>3&&z<=34){
+    if(Math.abs(x-83.35)<.36&&z>7&&z<27.5||x>84.5&&z>7.6&&z<10.8)return null
+    return 0
+  }
   const dx=Math.abs(x-31)
   if (z>=-70.9 && z<-46.3 && dx<18.2) {
     if (z>=-49.52 && !(x<13.1 && z<-48.8)) return 0
@@ -19,6 +42,12 @@ export function destination(view,slot,arrival=false) {
   if (arrival && slot<2) return slot===0?[2,39.4,.21,-.037]:[4.37,28.4,-2.93,-.037]
   const [x,z,a,p]=views[view]
   const i=slot%10,k=Math.floor(slot/10)
+  if(view>=5){
+    const along=((slot%10)-4.5)*.47,back=(view===6?.18:.44)*k
+    if(slot===0)return [x,z,a,p]
+    const u=view===7?x+along*.7:x+along*Math.cos(a)-back*Math.sin(a),v=view===7?z+back*.7:view===6?z+along*.65:z+along*Math.sin(a)+back*Math.cos(a)
+    return surface(u,v)===0?[u,v,a,p]:[x,z,a,p]
+  }
   const X=x+(i%2===0?i:-i-1)*.69,Z=z+(view===3?1:-1)*k*1.25
   if (surface(X,Z)===0) return [X,Z,a,p]
   return [x,z,a,p]
@@ -74,6 +103,7 @@ export const snowLimit=200,personalLimit=3
 export const snowSizes=[.72,1,1.24]
 export function snowSite(x,z,items,id='',size=1){
  if(!Number.isFinite(x)||!Number.isFinite(z))return '请在平地上选址'
+ if(z>63||x< -89||x>81&&z>16)return '请为校门和器械留出通道，回操场堆雪人吧'
  const radius=.8*snowSizes[size]
  for(let i=0;i<9;i++){
    const u=x+(i===8?0:radius*Math.cos(i*Math.PI/4)),v=z+(i===8?0:radius*Math.sin(i*Math.PI/4))

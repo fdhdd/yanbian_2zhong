@@ -24,6 +24,12 @@
 
 ![百人同场模拟合影](online/docs/hundred.jpg)
 
+## 从校门走到操场
+
+底部导航可切换到[正门](正门.jpg)、[西门](西门.jpg)和[单杠旁](单杠.jpg)。从正门校名石旁的通道绕过红色雕塑，穿过篮球场就能到跑道。西门中央的通道也连接操场。两座校门和器械区参考了访客提供的三张照片，方位、尺寸和冬季植被为近似还原。
+
+![西门雪景](西门.jpg)
+
 ## 打开单人场景
 
 [下载整个项目](https://github.com/fdhdd/yanbian_2zhong/archive/refs/heads/main.zip) 后解压，用支持 WebGL 的浏览器打开 `index.html`。页面已内嵌渲染库和贴图，离线也能漫游。单独下载 [index.html](https://raw.githubusercontent.com/fdhdd/yanbian_2zhong/main/index.html) 并保存到本地也可以。
@@ -34,6 +40,7 @@
 | 滚轮 | 调整视野 |
 | WASD、Shift | 行走、加速 |
 | 1 至 5 | 跑道、中圈、球门、篮球场、长阶 |
+| 6、7、8 | 正门、西门、单杠 |
 | R、H | 开关自动环视、隐藏或恢复界面 |
 
 右上角的雪花按钮可以切换雪量。音乐按钮提供 C418《[Sweden](https://music.apple.com/us/album/sweden/1867885113?i=1867885632)》约 30 秒的 Apple Music 在线试听，需联网，链接可用性取决于平台。也可以选择自己的本地音频循环播放。仓库不含原声录音。
@@ -49,13 +56,13 @@
 
 ## 修改与重建
 
-编辑 `src/main.js` 或 `src/index.tpl` 后，在仓库根目录运行以下命令。生成网页只需 Python 3 标准库。
+编辑 `src/main.js`、`src/entrances.js`、`online/world.mjs` 或 `src/index.tpl` 后，在仓库根目录运行以下命令。生成网页只需 Python 3 标准库。
 
 ```sh
 python src/build.py
 ```
 
-如需从网页重新导出 GLB 和两张 4K 图，用 Node.js 20 或以上版本和 Microsoft Edge 执行以下命令。导出会覆盖同名图片及根目录的 GLB，保留原 ZIP。最后一步将更新后的图片写入对比页。
+如需从网页重新导出 GLB 和五张 4K 图，用 Node.js 20 或以上版本和 Microsoft Edge 执行以下命令。导出会覆盖同名图片及根目录的 GLB，保留原 ZIP。最后一步将更新后的图片写入对比页。
 
 ```sh
 cd src

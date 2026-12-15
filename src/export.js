@@ -25,12 +25,12 @@ async () => {
  let vmat=material('冬日漫射光'),count=0,lastName='';
  for(let obj of scene.children){
  if(obj.material!==solid&&obj!==land&&obj!==flag&&!(obj.isMesh&&obj.material.map&&obj.material.map!==shade&&!obj.isInstancedMesh))continue;
- let geo=obj.geometry.clone(),a=geo.attributes,prim={attributes:{},mode:obj.isLineSegments?1:4},name;
+ let geo=obj.geometry.clone();geo.applyQuaternion(obj.quaternion);let a=geo.attributes,prim={attributes:{},mode:obj.isLineSegments?1:4},name;
  if(obj===land){
  name='雪地 · 田径场与篮球场';geo.scale(230.4/680,1,230.4/680);
  prim.material=material(name,ground.image.src)
  }else if(obj.material===solid){
- if(!obj.isLineSegments)lastName=['教学楼 · 旗台与主席台','校园侧楼 · 城区','操场设施 · 远山','东侧树木','西侧树木','篮球场外树林'][count++]||'校园';
+ if(!obj.isLineSegments)lastName=['教学楼 · 旗台与主席台','校园侧楼 · 城区','操场设施 · 远山','东侧树木','西侧树木','篮球场外树林','正门与雕塑','西门','单杠与绿篱'][count++]||'校园';
  name=lastName+(obj.isLineSegments?' · 细节':'');
  prim.material=vmat;
  let c=a.tint.array;
@@ -53,9 +53,15 @@ async () => {
  if(geo.index)prim.indices=acc(geo.index.array,1,true);
  addNode({name,mesh:g.meshes.push({name,primitives:[prim]})-1,translation:obj.position.toArray()})
  }
+ // Keep the pavement under the exterior cameras beyond the textured field.
+ const pavement=new T.PlaneGeometry(620,620).rotateX(-PI/2).translate(0,-.018,0)
+ const points=pavement.attributes.position.array
+ addNode({name:'校外积雪',mesh:g.meshes.push({name:'校外积雪',primitives:[{
+  attributes:{POSITION:acc(points,3,false,true),COLOR_0:acc(new Float32Array([.36,.43,.52,.36,.43,.52,.36,.43,.52,.36,.43,.52]),3)},
+  indices:acc(pavement.index.array,1,true),material:vmat}]})-1})
  g.cameras=views.map(([x,z,y,p],i)=>{
  addNode({camera:i,name:nav[i].textContent,translation:[x,1.65,z],rotation:new T.Quaternion().setFromEuler(new T.Euler(p,-y,0,'YXZ')).toArray()});
- return {type:'perspective',perspective:{yfov:[37,42,49,51,56][i]*PI/180,znear:.06,zfar:900}}
+ return {type:'perspective',perspective:{yfov:angles[i]*PI/180,znear:.06,zfar:900}}
  });
  g.buffers[0].byteLength=offset;
  let str=JSON.stringify(g),enc=new TextEncoder();while(enc.encode(str).length%4)str+=' ';

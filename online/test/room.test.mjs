@@ -66,7 +66,23 @@ test('bounded motion, stale packet rejection, stair surface, warp validity',()=>
  assert.ok(allowed([20,-49],20,-57))
  assert.equal(surface(20,-57),2.1)
  assert.ok(!allowed([20,-49],20,-72))
- for(let i=0;i<5;i++)for(let j=0;j<100;j++)assert.notEqual(surface(...destination(i,j)),null)
+ for(let i=0;i<8;i++)for(let j=0;j<100;j++)assert.notEqual(surface(...destination(i,j)),null)
+})
+test('gates, monument and exercise lane share walkable paths with the pitch',()=>{
+ for(const x of [17.8,29.2]){
+  assert.ok(allowed([x,136],x,64))
+  assert.ok(allowed([x,64],23.5,64)&&allowed([23.5,64],23.5,39))
+ }
+ assert.ok(!allowed([23.5,136],23.5,39))
+ assert.ok(!allowed([16,105],16,95))
+ assert.ok(allowed([-115,48],-55,48))
+ assert.ok(!allowed([-115,45],-55,45))
+ assert.ok(allowed([84.36,31],84.36,11))
+ assert.ok(!allowed([84.36,20],81,20))
+ for(const i of [5,6,7]){
+  const slots=new Set(Array.from({length:100},(_,j)=>destination(i,j).slice(0,2).map(v=>v.toFixed(2)).join()))
+  assert.equal(slots.size,100)
+ }
 })
 test('nearby actions require a matching offer and consent; hug ends',()=>{
  const r=new Room(token()),a=join(r),b=join(r)

@@ -1,5 +1,5 @@
 import {Snowfield} from './snowfield.mjs'
-import {destination,allowed,classId} from './world.mjs'
+import {destination,allowed,classId,views} from './world.mjs'
 export const token=()=>crypto.randomUUID().replaceAll('-','')
 const clean=(s,n)=>typeof s==='string'?Array.from(s.replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g,' ').trim()).slice(0,n).join(''):''
 const distance=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)
@@ -224,7 +224,7 @@ export class Room {
         break
       }
       case 'warp':
-        if(Number.isInteger(m.view)&&m.view>=0&&m.view<=4&&!cool('warp',650))warp(m.view)
+        if(Number.isInteger(m.view)&&m.view>=0&&m.view<views.length&&!cool('warp',650))warp(m.view)
         break
       case 'page': {
         const before=m.before??0

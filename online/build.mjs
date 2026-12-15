@@ -11,6 +11,8 @@ function edit(a,b){
   if(!js.includes(a))throw Error('Missing scene hook: '+a)
   js=js.replace(a,()=>b)
 }
+edit('/*@layout@*/',read('world.mjs').split('export function destination')[0].replaceAll('export ',''))
+edit('/*@entrances@*/',read('../src/entrances.js'))
 for(const [k,v] of Object.entries({sky:'sky.jpg',bump:'snow-n.jpg',ao:'ao.png',ground:'ground.jpg',noise:'noise.png',audio:read('../src/preview.txt').trim()}))edit('@'+k+'@',v)
 edit("function select(i){","function select(i){if(window.campus?.warp(i))return;")
 edit("window.onkeydown=e=>{","window.onkeydown=e=>{if(e.target.matches('input,textarea,select')||window.campus?.busy())return;")
