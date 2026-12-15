@@ -8,7 +8,11 @@ button:active{transform:translateY(1px)}
 .start{width:340px;max-width:100%;padding:25px 0;margin:auto 0}
 .over{letter-spacing:.2em;font-size:13px;color:var(--ice)}
 h2{font:normal clamp(42px,4.3vw,74px) STZhongsong,SimSun,serif;letter-spacing:.18em;margin:23px 0 14px}
-#lead{margin:0 0 35px;color:#eef3fa;line-height:1.9;letter-spacing:.06em}
+#presence{padding:0 0 22px;display:flex;align-items:center;gap:9px;font-size:13px;color:#e3effb;font-variant-numeric:tabular-nums}
+#presence i{width:7px;height:7px;border-radius:50%;background:#95dfbe;box-shadow:0 0 10px #89fbcb65}
+#presence #localTime{border-left:1px solid #c0def755;padding-left:12px;margin-left:4px;color:#ffdcba}
+.switch button{font-size:14px;padding:10px 1px}
+#lead{margin:0 0 17px;color:#eef3fa;line-height:1.9;letter-spacing:.06em}
 #coats{display:flex;gap:10px;justify-content:space-between;padding:19px 3px 24px}
 #coats button,.dot{width:26px;height:26px;border:2px solid #ffffff63;border-radius:50%;padding:0}
 #coats button[aria-pressed=true]{outline:2px solid white;outline-offset:3px}

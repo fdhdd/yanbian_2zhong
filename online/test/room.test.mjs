@@ -103,3 +103,58 @@ test('reject excessive traffic and malformed frames',()=>{
  assert.equal(a.code,4001)
  assert.equal(b.code,4001)
 })
+
+import {DatabaseSync} from 'node:sqlite'
+import {CampusBook} from '../book.mjs'
+import {yanjiTime} from '../world.mjs'
+
+test('campus stays open for years, nobody can lock or retire the campus',()=>{
+ const db=new DatabaseSync(':memory:')
+ const book=new CampusBook((sql,...params)=>db.prepare(sql).all(...params))
+ const r=new Room('campus',null,book),a=join(r)
+ assert.equal(r.expired(Date.now()+365*24*lifetime),false)
+ for(const action of ['lock','close','time','reset'])a.emit('host',{action})
+ assert.equal(r.state.locked,false)
+ assert.equal(r.state.host,0)
+ assert.equal(r.state.expires,null)
+ assert.equal(r.state.time,'auto')
+ a.emit('snow',{step:0})
+ const another=new Room('campus',null,book)
+ const b=join(another)
+ assert.ok(b.w.id>a.w.id)
+ assert.equal(b.w.world.snow,1)
+ db.close()
+})
+test('older campus notes remain readable, no disclosure of author key, delete only as author',()=>{
+ const db=new DatabaseSync(':memory:')
+ const book=new CampusBook((sql,...params)=>db.prepare(sql).all(...params))
+ const r=new Room('campus',null,book),owner=token(),a=join(r,{owner}),b=join(r)
+ a.emit('note',{text:'第一条'})
+ const key=b.log.at(-1).row.id
+ b.emit('erase',{key})
+ for(let i=0;i<42;i++)book.write(r.active[0],String(i),Date.now())
+ const all=[]
+ let before=0
+ do{
+   b.emit('page',{before})
+   const page=b.log.at(-1)
+   all.unshift(...page.rows)
+   assert.ok(page.rows.every(row=>!row.mine))
+   before=page.more?page.rows[0].id:0
+ }while(before)
+ assert.equal(all.length,43)
+ assert.equal(all[0].text,'第一条')
+ assert.ok(!JSON.stringify(b.log).includes(owner))
+ const other=join(r,{owner})
+ other.emit('erase',{key})
+ assert.equal(book.page(owner,key+1).rows.length,0)
+ db.close()
+})
+test('Yanji clock follows UTC+8, winter noon, midnight and seasonal sunrise',()=>{
+ const at=(month,h)=>yanjiTime(Date.UTC(2026,month,21,h-8))
+ assert.equal(at(11,0).clock,'00:00')
+ assert.equal(at(11,0).day,'2026-12-21')
+ assert.equal(at(11,0).phase,'夜晚')
+ assert.equal(at(11,12).phase,'白昼')
+ assert.ok(at(5,5).light>at(11,5).light)
+})

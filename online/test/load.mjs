@@ -6,7 +6,7 @@ import {start} from '../server.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 const delay=ms=>new Promise(r=>setTimeout(r,Math.max(0,ms)))
-const srv=start(0)
+const srv=start(0,false,':memory:')
 await once(srv.server,'listening')
 const host='127.0.0.1:'+srv.server.address().port
 const connect=code=>new WebSocket('ws://'+host+'/live/'+code,{origin:'http://'+host})
@@ -23,11 +23,11 @@ try{
  await page.waitForFunction(()=>window.campus&&uni.envGlass.value)
  await page.fill('#nick','集合照')
  await page.click('#go')
- await page.waitForFunction(()=>location.search.includes('room='))
- const code=new URL(page.url()).searchParams.get('room')
+ await page.waitForFunction(()=>document.querySelector('#members b').textContent==='1 人'&&!document.body.classList.contains('lobby'))
+ const code='campus'
  const guests=[],latest=new Map(),seen=new Set()
  let closed=0,active=false,bytes=0,messages=0,corrections=0
- const room=srv.rooms.get(code)
+ const room=srv.campus
  for(let i=1;i<N;i++){
    const ws=connect(code)
    ws.on('close',()=>closed++)

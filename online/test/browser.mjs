@@ -3,7 +3,7 @@ import {start} from '../server.mjs'
 import {once} from 'node:events'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-const srv=start(0)
+const srv=start(0,false,':memory:')
 await once(srv.server,'listening')
 const origin='http://127.0.0.1:'+srv.server.address().port
 const shots='test/results'
@@ -27,7 +27,7 @@ try{
  a=await open(origin)
  await shot(a,'lobby')
  await click(a,'#solo');await a.keyboard.press('5');assert.equal(await a.evaluate(()=>view),4);await click(a,'#exitSolo')
- await a.fill('#nick','小林');await click(a,'#go')
+ await a.fill('#nick','小林');await click(a,'#private')
  await expectText(a,'#members b','1 人')
  await a.waitForFunction(()=>location.search.includes('room='))
  const link=a.url()

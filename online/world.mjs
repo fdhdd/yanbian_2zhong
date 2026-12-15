@@ -33,3 +33,22 @@ export function allowed(from,x,z) {
   }
   return true
 }
+
+// NOAA fractional-year approximation, Yanji city centre (UTC+8).
+// https://gml.noaa.gov/grad/solcalc/solareqns.PDF
+export function yanjiTime(ms){
+  const local=new Date(ms+28800000),year=local.getUTCFullYear()
+  const start=Date.UTC(year,0,1)
+  const g=2*Math.PI*(local.getTime()-start-43200000)/(Date.UTC(year+1,0,1)-start)
+  const {sin,cos,PI}=Math,rad=PI/180,lat=42.9*rad
+  const eq=229.18*(.000075+.001868*cos(g)-.032077*sin(g)-.014615*cos(2*g)-.040849*sin(2*g))
+  const dec=.006918-.399912*cos(g)+.070257*sin(g)-.006758*cos(2*g)+.000907*sin(2*g)-.002697*cos(3*g)+.00148*sin(3*g)
+  const minutes=local.getUTCHours()*60+local.getUTCMinutes()+local.getUTCSeconds()/60
+  const ha=((minutes+eq+4*129.5-480)/4-180)*rad
+  const height=Math.asin(sin(lat)*sin(dec)+cos(lat)*cos(dec)*cos(ha))/rad
+  const k=Math.max(0,Math.min(1,(height+9)/19))
+  const light=.09+1.86*k*k*(3-2*k)
+  const phase=height<=-7?'夜晚':height>6?'白昼':ha<0?'清晨':'黄昏'
+  const iso=local.toISOString()
+  return {clock:iso.slice(11,16),day:iso.slice(0,10),phase,light}
+}

@@ -4,9 +4,11 @@ const clean=(s,n)=>typeof s==='string'?Array.from(s.replace(/[\u0000-\u001f\u007
 const distance=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)
 export const lifetime=3600000
 export class Room {
-  constructor(code,saved=null){
+  constructor(code,saved=null,book=null){
     this.code=code
     this.state=saved||{expires:Date.now()+lifetime,host:0,locked:false,time:1,weather:2,snow:0,last:0,notes:[],serial:0,users:[]}
+    this.book=book
+    if(book)Object.assign(this.state,book.read(),{expires:null,host:0,time:'auto'})
     this.clients=new Map()
     this.peers=new Map()
     this.dirty=new Set()
@@ -16,6 +18,7 @@ export class Room {
       this.peers.set(u.id,{...u,until:u.until||Date.now()+30000})
     }
   }
+  expired(now=Date.now()){return !this.book&&now>=this.state.expires}
   get active(){return [...this.peers.values()].filter(p=>p.conn)}
   save(){
     this.changed=false
@@ -41,7 +44,7 @@ export class Room {
   }
   join(c,m,now){
     const s=this.state
-    if(s.expires<=now)return c.close(4004,'expired')
+    if(this.expired(now))return c.close(4004,'expired')
     for(const u of this.peers.values()){
       if(!u.conn&&u.until<=now){this.peers.delete(u.id);this.changed=true}
     }
@@ -54,17 +57,19 @@ export class Room {
       const used=new Set([...this.peers.values()].map(q=>q.slot))
       let slot=0;while(used.has(slot))slot++
       const [x,z,a]=destination(0,slot,true)
-      const id=++s.serial
+      const id=this.book?this.book.issue():++s.serial
+      s.serial=id
       p={id,slot,x,z,a,secret:token(),name:clean(m.name,12)||'访客'+id,
         color:Number.isInteger(m.color)&&m.color>=0&&m.color<8?m.color:slot%8,silenced:false}
       this.peers.set(id,p)
       
     }
-    if(!s.host)s.host=p.id
+    if(!this.book&&!s.host)s.host=p.id
+    if(this.book&&!p.owner)p.owner=typeof m.owner==='string'&&/^[a-f0-9]{32}$/.test(m.owner)?m.owner:token()
     Object.assign(p,{conn:c,until:0,pose:'',pair:0,seen:now,credit:2,moveAt:now,
       window:now,events:0,limits:{},epoch:(p.epoch||0)+1})
     this.clients.set(c,p)
-    this.send(c,{t:'welcome',id:p.id,code:this.code,resume:p.secret,epoch:p.epoch,
+    this.send(c,{t:'welcome',id:p.id,code:this.code,serverTime:now,resume:p.secret,epoch:p.epoch,
       world:this.world(),users:this.active.map(u=>this.info(u)),positions:this.active.map(u=>this.pos(u)),chat:this.chat})
     this.all({t:'add',user:this.info(p),pos:this.pos(p),host:s.host},c)
     this.changed=true
@@ -82,6 +87,7 @@ export class Room {
     if(permanent)this.peers.delete(p.id)
     this.all({t:'remove',id:p.id})
     this.changed=true
+    if(this.book&&!this.clients.size)this.chat=[]
     if(permanent)this.elect()
   }
   elect(){
@@ -91,8 +97,8 @@ export class Room {
       this.all({t:'world',world:this.world()})
     }
   }
-  tick(now=Date.now()){
-    if(now>=this.state.expires){
+  tick(now=Date.now(),flush=true){
+    if(this.expired(now)){
       for(const p of this.active)p.conn.close(4004,'expired')
       return
     }
@@ -103,7 +109,7 @@ export class Room {
         this.unpair(p);this.all({t:'profile',user:this.info(p)})
       }
     }
-    if(this.dirty.size){
+    if(flush&&this.dirty.size){
       this.all({t:'move',positions:[...this.dirty].map(u=>this.pos(u))})
       this.dirty.clear()
     }
@@ -115,7 +121,7 @@ export class Room {
     if(!m||typeof m.t!=='string')return c.close(4001,'invalid')
     const p=this.clients.get(c),now=Date.now(),s=this.state
     if(!p)return m.t==='join'?this.join(c,m,now):c.close(4001,'join first')
-    if(s.expires<=now)return c.close(4004,'expired')
+    if(this.expired(now))return c.close(4004,'expired')
     p.seen=now
     if(now-p.window>=1000){p.window=now;p.events=0}
     if(++p.events>16)return c.close(4001,'rate')
@@ -154,16 +160,32 @@ export class Room {
       case 'warp':
         if(Number.isInteger(m.view)&&m.view>=0&&m.view<=4&&!cool('warp',650))warp(m.view)
         break
+      case 'page': {
+        const before=m.before??0
+        if(this.book&&Number.isSafeInteger(before)&&before>=0)this.send(c,this.book.page(p.owner,before))
+        break
+      }
       case 'chat':case 'note': {
         if(p.silenced)return tip('房主已暂时关闭你的发言')
         const note=m.t==='note',text=clean(m.text,note?80:100)
         if(!text||cool(m.t,note?5000:850))return tip('请稍后再发送')
+        if(this.book&&note){
+          const row=this.book.write(p,text,now)
+          this.send(c,{t:'posted',row:{...row,mine:true}})
+          this.all({t:'posted',row},c)
+          break
+        }
         const row={id:token().slice(0,12),author:p.id,name:p.name,text}
         if(note){s.notes=[...s.notes.slice(-39),row];refresh()}
         else{this.chat.push(row);this.chat=this.chat.slice(-30);this.all({t:'chat',row})}
         break
       }
       case 'erase':
+        if(this.book){
+          if(Number.isSafeInteger(m.key)&&this.book.erase(p.owner,m.key))this.all({t:'erased',key:m.key})
+          else tip('只能删除此浏览器留下的留言')
+          break
+        }
         if(!s.notes.some(n=>n.id===m.key&&(s.host===p.id||n.author===p.id)))return
         s.notes=s.notes.filter(n=>n.id!==m.key||(s.host!==p.id&&n.author!==p.id))
         refresh();break
@@ -171,7 +193,9 @@ export class Room {
         if(Math.hypot(p.x-snowAt[0],p.z-snowAt[1])>10)return tip('回到跑道集合点，再一起堆雪人')
         if(s.snow!==m.step||s.snow>=3)return tip('雪人进度已更新')
         if(s.last===p.id)return tip('轮到另一位同伴啦')
-        s.snow++;s.last=p.id;refresh();break
+        if(this.book)Object.assign(s,this.book.build(s.snow,p.id))
+        else {s.snow++;s.last=p.id}
+        refresh();break
       case 'wave':case 'ball':
         if(cool('emote',1300))return
         this.all({t:m.t,id:p.id,from:this.pos(p)});break
@@ -183,6 +207,7 @@ export class Room {
         if(!q?.conn||p===q||distance(p,q)>4)return tip('请靠近到 4 米以内')
         if(p.silenced||cool('ask',3500)||!['hug','hand'].includes(m.kind))return
         q.request={key:token(),from:p.id,kind:m.kind,expires:now+12000}
+        this.remember?.(q)
         this.send(q.conn,{t:'ask',key:q.request.key,id:p.id,kind:m.kind});break
       }
       case 'accept': {
@@ -193,7 +218,7 @@ export class Room {
         profile(p);profile(q);break
       }
       case 'host':{
-        if(s.host!==p.id||cool('host',250))return
+        if(this.book||s.host!==p.id||cool('host',250))return
         if(m.action==='lock')s.locked=!s.locked
         else if(m.action==='reset'){s.snow=0;s.last=0}
         else if(m.action==='weather')s.weather=(s.weather+1)%3
