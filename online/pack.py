@@ -10,7 +10,7 @@ run(['node', 'build.mjs'], check=True)
 output = base.parent / 'snow-online.zip'
 files = [Path(name) for name in ('本机体验.cmd', '局域网同游.cmd', 'launch.mjs', 'book.mjs', 'room.mjs', 'world.mjs',
                                 'server.mjs', 'worker.mjs', 'wrangler.jsonc', '使用说明.txt')]
-files += [Path('dist') / name for name in ('index.html', 'client.js', 'people.js', 'world.mjs', 'app.css',
+files += [Path('dist') / name for name in ('index.html', 'client.js', 'people.js', 'graduates.js', 'schoolroom.js', 'world.mjs', 'app.css',
           'three.min.js', 'three.LICENSE', 'ground.jpg', 'sky.jpg', 'snow-n.jpg', 'noise.png', 'ao.png', '_headers')]
 files += [Path('node_modules/ws') / name for name in ('LICENSE', 'package.json', 'index.js', 'wrapper.mjs', 'browser.js')]
 files += sorted(Path('node_modules/ws/lib').glob('*.js'))

@@ -1,4 +1,4 @@
-import {surface,snowAt} from '/world.mjs'
+import {surface,snowAt,kinship} from '/world.mjs'
 export const palette=['#a64b38','#39718a','#845576','#967337','#4d5998','#367665','#653b54','#44536b']
 const mat=new T.MeshStandardMaterial({roughness:.88})
 const round=new T.SphereGeometry(1,10,8)
@@ -29,9 +29,9 @@ function segment(a,b,w,c){
 const sun=new T.DirectionalLight(0xffeddb,1.7)
 sun.position.set(-4,8,3)
 scene.add(sun,new T.HemisphereLight(0xf3f7ff,0x98acc6,1.84))
-function label(name){
+function label(name,relation){
  const map=canvasTex(384,80,(ctx,w,h)=>{
-  ctx.fillStyle='#132339cb';ctx.beginPath();ctx.roundRect(0,0,w,h,36);ctx.fill()
+  ctx.fillStyle=relation==='同班'?'#75432aed':relation==='同届'?'#195355eb':'#132339cb';ctx.beginPath();ctx.roundRect(0,0,w,h,36);ctx.fill()
   ctx.fillStyle='white';ctx.font='36px sans-serif';ctx.textAlign='center';ctx.fillText(name,192,53,350)
  })
  const l=new T.Sprite(new T.SpriteMaterial({map,transparent:true,depthWrite:false}))
@@ -41,11 +41,21 @@ export const actors=new Map()
 export function remove(id){
  const p=actors.get(id)
  if(!p)return
- scene.remove(p.label);p.label.material.map.dispose();p.label.material.dispose();actors.delete(id)
+ p.label.removeFromParent();p.label.material.map.dispose();p.label.material.dispose();actors.delete(id)
 }
 export function update(u){
  if(!actors.has(u.id))actors.set(u.id,{label:label(u.name+' · '+u.id),walk:0,arm:-9})
  Object.assign(actors.get(u.id),u)
+}
+export function badges(me){
+ const g=actors.get(me)?.group
+ for(const p of actors.values()){
+   const relation=kinship(g,p.group)
+   if((p.relation||'')===relation)continue
+   p.relation=relation
+   p.label.removeFromParent();p.label.material.map.dispose();p.label.material.dispose()
+   p.label=label((relation?relation+'  ':'')+p.name+' · '+p.id,relation)
+ }
 }
 export function locate([id,cm,cz,a],instant=false){
  const p=actors.get(id);if(!p)return
@@ -83,9 +93,9 @@ function snowman(n){
  ell(x,1.57,z,.232,.16,.232,0x324869)
  ell(x,1.74,z,.054,.054,.054,white)
 }
-function renderPerson(p,x,y,z,a,lod,swing,t,photoshoot){
+function renderPerson(p,x,y,z,a,lod,swing,t,photoshoot,atDesk=false){
  const col=palette[p.color],navy=0x263651,skin=0xe7b495,white=0xefe7d4
- const sitting=!photoshoot&&p.pose==='sit',h=sitting?-.52:0
+ const sitting=!photoshoot&&p.pose==='sit',h=atDesk?-.385:sitting?-.52:0
  const point=(u,v,w)=>new T.Vector3(x+u*Math.cos(a)-w*Math.sin(a),y+v,z+u*Math.sin(a)+w*Math.cos(a))
  const part=(u,v,w,W,H,D,c)=>{const q=point(u,v,w);ell(q.x,q.y,q.z,W,H,D,c)}
  ell(x,y+.019,z,1.45,1,1.45,0x253349,dark)
@@ -100,10 +110,13 @@ function renderPerson(p,x,y,z,a,lod,swing,t,photoshoot){
  part(0,h+1.852,.018,.058,.054,.058,white)
  for(const s of [-1,1]){
    const leg=point(.12*s,h+.74,0),foot=point(.13*s,.095,sitting?-.63:s*swing*.28)
-   segment(leg,foot,.099,navy)
+   if(atDesk){
+     const knee=point(.125*s,.46,-.355)
+     foot.z=z-.32;segment(leg,knee,.102,navy);segment(knee,foot,.096,navy)
+   }else segment(leg,foot,.099,navy)
    ell(foot.x,.014+foot.y,foot.z,.114,.114,.122,0x222a39)
    const shoulder=point(s*.221,h+1.27,0)
-   let hand=point(s*.325,h+.771,-s*swing*.29)
+   let hand=atDesk?point(s*.27,.842,-.44):point(s*.325,h+.771,-s*swing*.29)
    if(s===1&&(t-p.arm<1.65||photoshoot&&p.id%4===0))hand=point(s*(.51+.119*Math.sin(t*12)),h+1.73,-.03)
    if(!photoshoot&&p.pair&&actors.has(p.pair)){
      if(p.pose==='hug')hand=point(s*.31,1.08,-.53)
@@ -121,11 +134,34 @@ export function pairCenter(me){
  const x=(p.tx+q.tx)/2,z=(p.tz+q.tz)/2
  return [x,surface(x,z)??surface(p.tx,p.tz)??0,z]
 }
-export function drawPeople(now,dt,me,world,photo){
+function place(stage){
+ for(const b of [balls,bodies,dark]){
+   b.count=0
+   if(b.parent!==stage)stage.add(b)
+ }
+ for(const p of actors.values())p.label.visible=false
+}
+export function drawPupils(stage,group,desk,hide,now){
+ place(stage)
+ for(const p of actors.values()){
+   if(p.group!==group||p.seat==null||p.id===hide)continue
+   const [x,z]=desk(p.seat)
+   renderPerson(p,x,0,z,0,0,0,now*.001,false,true)
+   if(p.label.parent!==stage)stage.add(p.label)
+   p.label.visible=!$('ui').classList.contains('hide')
+   p.label.position.set(x,1.74,z)
+   p.label.scale.set(1.14,.24,1)
+ }
+ for(const b of [balls,bodies,dark]){
+   b.instanceMatrix.needsUpdate=true
+   if(b.instanceColor)b.instanceColor.needsUpdate=true
+ }
+}
+export function drawPeople(now,dt,me,world,photo,group=''){
  const t=now*.001,k=1-Math.exp(-dt*13)
- for(const b of [balls,bodies,dark])b.count=0
+ place(scene)
  if(!world)return
- let list=[...actors.values()].sort((a,b)=>a.id-b.id)
+ let list=[...actors.values()].filter(p=>group?p.group===group:photo||p.seat==null).sort((a,b)=>a.id-b.id)
  if(!photo)snowman(world.snow)
  for(const [i,p] of list.entries()){
    p.label.visible=false
@@ -151,6 +187,7 @@ export function drawPeople(now,dt,me,world,photo){
    if(d<.49)continue
    const y=surface(p.x,p.z)||0
    if(d<21&&!$('ui').classList.contains('hide')){
+     if(p.label.parent!==scene)scene.add(p.label)
      p.label.visible=true;p.label.position.set(p.x,y+(p.pose==='sit'?1.64:2.15),p.z)
      p.label.scale.setScalar(Math.max(.55,d*.069)).multiply(new T.Vector3(1.66,.35,1))
    }

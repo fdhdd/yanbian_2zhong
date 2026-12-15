@@ -1,0 +1,87 @@
+import {chromium} from 'playwright-core'
+import {start} from '../server.mjs'
+import {once} from 'node:events'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+const srv=start(0,false,':memory:')
+await once(srv.server,'listening')
+const origin='http://127.0.0.1:'+srv.server.address().port
+const dir='test/results/'
+fs.mkdirSync(dir,{recursive:true})
+let a,b,browser
+const errors=[]
+const shot=(p,name)=>p.screenshot({path:dir+name+'.jpg',quality:94})
+const button=(p,title)=>p.getByRole('button',{name:title,exact:true}).click()
+const wait=(p,s)=>p.waitForFunction(txt=>document.getElementById('feed').textContent.includes(txt),s)
+async function student(nick,section,mobile=false){
+ const p=await browser.newPage({viewport:mobile?{width:390,height:830}:{width:1360,height:810},hasTouch:mobile,isMobile:mobile})
+ p.on('pageerror',err=>{console.log(err.stack.slice(0,500));errors.push(err.message)})
+ p.setDefaultTimeout(11000)
+ await p.goto(origin)
+ await p.waitForFunction(()=>window.campus&&!!uni.envGlass.value)
+ await p.fill('#nick',nick)
+ if(mobile)await p.locator('#coats button').first().click()
+ await p.check('#joinClass');await p.fill('#year','2020');await p.fill('#section',section)
+ await shot(p,mobile?'phoneEnroll':'enroll')
+ await p.click('#go')
+ await p.waitForSelector('#graduates',{state:'visible'})
+ return p
+}
+try{
+ browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'msedge',headless:true,args:['--enable-unsafe-swiftshader','--disable-background-timer-throttling','--disable-renderer-backgrounding']})
+ a=await student('冬青','03班')
+ b=await student('小林','3',true)
+ await a.click('#members');await wait(a,'同班')
+ await a.click('#graduates');await wait(a,'2 人在线')
+ await button(a,'邀请同班')
+ const link=new URL(await a.locator('#feed input').inputValue())
+ assert.equal(link.searchParams.get('grad'),'2020-3')
+ await button(a,'返校簿');await wait(a,'小林')
+ await button(a,'纪念册');await a.fill('#words','下次回延吉，一起在长阶看雪。');await a.press('#words','Enter')
+ await wait(a,'下次回延吉')
+ await b.click('#graduates');await button(b,'纪念册');await wait(b,'下次回延吉')
+ assert.equal(await b.locator('.inscription button').count(),0)
+ await shot(b,'phoneAlbum')
+ await a.locator('.tabs button').first().click()
+ if(await a.locator('#panel').isHidden())await a.click('#graduates')
+ await button(a,'进入教室')
+ await a.waitForSelector('body.indoors')
+ await button(b,'选座');await b.locator('.desks button').nth(19).click()
+ await b.waitForSelector('body.indoors')
+ await a.waitForTimeout(3000);await shot(a,'classroom');await shot(b,'phoneClass')
+ await a.click('#podium');await a.waitForTimeout(300);await shot(a,'podium')
+ await b.click('#chat');await b.fill('#words','下课啦！');await b.press('#words','Enter')
+ await a.click('#chat');await wait(a,'下课啦')
+ await a.click('#shut');await b.click('#shut')
+ await a.click('#myDesk');await a.waitForTimeout(350);await shot(a,'desk')
+ await a.click('#fullRoom')
+ await a.click('#graduates');await wait(a,'20 号座');await shot(a,'classPanel')
+ await button(a,'拍毕业照')
+ await a.waitForFunction(()=>document.querySelector('#prompt span').textContent.includes('毕业照已拍好'))
+ const download=a.waitForEvent('download');await a.click('#yes')
+ await (await download).saveAs(dir+'graduation.jpg')
+ await a.click('#backYard');await a.waitForSelector('body.indoors',{state:'detached'})
+ await a.reload();await a.waitForFunction(()=>window.campus&&!!uni.envGlass.value)
+ assert.equal(await a.isChecked('#joinClass'),true)
+ assert.equal(await a.inputValue('#section'),'3')
+ await a.click('#go');await a.click('#graduates');await button(a,'纪念册');await wait(a,'下次回延吉')
+ await a.locator('.tabs button').first().click();await button(a,'班级设置');await button(a,'退出并清除记录')
+ await a.click('#yes')
+ await a.waitForSelector('#editYear')
+ await b.click('#graduates');await button(b,'纪念册');await wait(b,'第一页还空着')
+ await a.goto(link.href);await a.waitForFunction(()=>!!window.campus)
+ assert.equal(await a.isChecked('#joinClass'),false)
+ assert.equal(await a.inputValue('#year'),'2020')
+ await a.click('#go');await a.click('#graduates')
+ await a.waitForSelector('#editYear')
+ await a.fill('#editYear','2020');await a.fill('#editCode','5')
+ await a.locator('#feed .join').click()
+ await wait(a,'2020 届 5 班')
+ await a.click('#members');await wait(a,'同届')
+ assert.deepEqual(errors,[])
+ console.log('Graduation UI passed: enrolment, roster, album, classroom seats, chat, photo, browser restore and withdrawal')
+}catch(e){
+ if(a)await shot(a,'class-fail').catch(()=>{})
+ if(b)await shot(b,'phone-fail').catch(()=>{})
+ throw e
+}finally{await browser?.close();srv.stop()}

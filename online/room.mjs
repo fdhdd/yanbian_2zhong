@@ -1,4 +1,4 @@
-import {destination,allowed,snowAt} from './world.mjs'
+import {destination,allowed,snowAt,classId} from './world.mjs'
 export const token=()=>crypto.randomUUID().replaceAll('-','')
 const clean=(s,n)=>typeof s==='string'?Array.from(s.replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g,' ').trim()).slice(0,n).join(''):''
 const distance=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)
@@ -25,7 +25,7 @@ export class Room {
     return {...this.state,users:[...this.peers.values()].map(({id,secret,slot,x,z,a,name,color,silenced,until})=>
       ({id,secret,slot,x,z,a,name,color,silenced,until}))}
   }
-  info(p){return {id:p.id,name:p.name,color:p.color,silenced:p.silenced,pose:p.pose||'',pair:p.pair||0}}
+  info(p){return {id:p.id,name:p.name,color:p.color,silenced:p.silenced,pose:p.pose||'',pair:p.pair||0,group:p.group||'',seat:p.seat??null}}
   pos(p){return [p.id,Math.round(p.x*100),Math.round(p.z*100),Math.round(p.a*100)]}
   world(){
     const {expires,host,weather,time,locked,snow,last,notes}=this.state
@@ -42,6 +42,11 @@ export class Room {
       }
     }
   }
+  inClass(p,obj,indoor=false,except=null){
+    for(const q of this.peers.values()){
+      if(q.conn&&q!==except&&p.group&&q.group===p.group&&(!indoor||q.seat!=null))this.send(q.conn,obj)
+    }
+  }
   join(c,m,now){
     const s=this.state
     if(this.expired(now))return c.close(4004,'expired')
@@ -52,6 +57,8 @@ export class Room {
     let p=[...this.peers.values()].find(u=>u.secret===m.resume && u.secret)
     if(p?.conn){p.conn.close(4009,'replaced');this.leave(p.conn)}
     if(!p){
+      const group=this.book&&m.grad?classId(m.grad.year,m.grad.section):''
+      if(m.grad&&!group)return c.close(4013,'invalid class')
       if(s.locked)return c.close(4003,'locked')
       if(this.peers.size>=100)return c.close(4008,'full')
       const used=new Set([...this.peers.values()].map(q=>q.slot))
@@ -59,7 +66,7 @@ export class Room {
       const [x,z,a]=destination(0,slot,true)
       const id=this.book?this.book.issue():++s.serial
       s.serial=id
-      p={id,slot,x,z,a,secret:token(),name:clean(m.name,12)||'访客'+id,
+      p={id,slot,x,z,a,group,seat:null,secret:token(),name:clean(m.name,12)||'访客'+id,
         color:Number.isInteger(m.color)&&m.color>=0&&m.color<8?m.color:slot%8,silenced:false}
       this.peers.set(id,p)
       
@@ -69,6 +76,11 @@ export class Room {
     Object.assign(p,{conn:c,until:0,pose:'',pair:0,seen:now,credit:2,moveAt:now,
       window:now,events:0,limits:{},epoch:(p.epoch||0)+1})
     this.clients.set(c,p)
+    if(p.group){
+      if(p.seat!=null&&this.active.some(q=>q!==p&&q.group===p.group&&q.seat===p.seat))p.seat=null
+      this.book.visit(p,now)
+      this.inClass(p,{t:'classUpdate',kind:'visits'},false,p)
+    }
     this.send(c,{t:'welcome',id:p.id,code:this.code,serverTime:now,resume:p.secret,epoch:p.epoch,
       world:this.world(),users:this.active.map(u=>this.info(u)),positions:this.active.map(u=>this.pos(u)),chat:this.chat})
     this.all({t:'add',user:this.info(p),pos:this.pos(p),host:s.host},c)
@@ -140,7 +152,59 @@ export class Room {
       this.dirty.add(p);this.changed=true
     }
     const q=Number.isInteger(m.id)?this.peers.get(m.id):null
+    if(p.seat!=null&&['move','warp','ball','sit','ask','accept','snow'].includes(m.t))return
     switch(m.t){
+      case 'enroll': {
+        if(!this.book)return
+        if(cool('enroll',650))return tip('请稍后再试')
+        if(m.forget===true&&p.group){
+          this.book.forget(p,true)
+          this.inClass(p,{t:'classUpdate',kind:'all'})
+          p.group='';p.seat=null
+        }else{
+          const group=classId(m.year,m.section)
+          if(!group)return tip('请检查毕业年份与班级代号')
+          if(p.seat!=null)return tip('请先回到操场再换班')
+          p.group=group
+          this.book.visit(p,now)
+          this.inClass(p,{t:'classUpdate',kind:'visits'},false,p)
+        }
+        profile(p)
+        this.send(c,{t:'enrolled',group:p.group})
+        break
+      }
+      case 'classPage': {
+        const before=m.before??0
+        if(this.book&&p.group&&['album','visits'].includes(m.kind)&&Number.isSafeInteger(before)&&before>=0)
+          this.send(c,this.book.classPage(p,m.kind,before))
+        break
+      }
+      case 'inscribe': {
+        if(!this.book||!p.group||p.silenced)return
+        const text=clean(m.text,120)
+        if(m.erase!==true&&!text)return tip('写一句想留给同学的话吧')
+        if(cool('inscribe',800))return tip('请稍后再试')
+        if(m.erase===true)this.book.forget(p)
+        else this.book.inscribe(p,text,now)
+        this.send(c,{t:'signed',removed:m.erase===true})
+        this.inClass(p,{t:'classUpdate',kind:'album'})
+        break
+      }
+      case 'desk': {
+        if(!this.book||!p.group)return
+        const taken=new Set(this.active.filter(u=>u!==p&&u.group===p.group&&u.seat!=null).map(u=>u.seat))
+        let seat=m.seat
+        if(seat==='auto'){
+          seat=0
+          while(taken.has(seat))seat++
+        }
+        if(!Number.isInteger(seat)||seat< -1||seat>=100)return
+        if(taken.has(seat))return tip('这里有人啦，换个座位吧')
+        this.unpair(p);p.request=null
+        p.seat=seat===-1?null:seat
+        profile(p)
+        break
+      }
       case 'bye': this.leave(c,true);c.close(1000,'bye');break
       case 'ping': this.send(c,{t:'pong'});break
       case 'move': {
@@ -176,6 +240,9 @@ export class Room {
           break
         }
         const row={id:token().slice(0,12),author:p.id,name:p.name,text}
+        if(!note&&p.seat!=null){
+          this.inClass(p,{t:'classChat',row},true);break
+        }
         if(note){s.notes=[...s.notes.slice(-39),row];refresh()}
         else{this.chat.push(row);this.chat=this.chat.slice(-30);this.all({t:'chat',row})}
         break
@@ -198,13 +265,15 @@ export class Room {
         refresh();break
       case 'wave':case 'ball':
         if(cool('emote',1300))return
-        this.all({t:m.t,id:p.id,from:this.pos(p)});break
+        if(p.seat!=null)this.inClass(p,{t:'wave',id:p.id},true)
+        else this.all({t:m.t,id:p.id,from:this.pos(p)})
+        break
       case 'sit':
         if(cool('sit',350))return
         if(p.pose)this.unpair(p);else p.pose='sit'
         profile(p);break
       case 'ask': {
-        if(!q?.conn||p===q||distance(p,q)>4)return tip('请靠近到 4 米以内')
+        if(!q?.conn||q.seat!=null||p===q||distance(p,q)>4)return tip('请靠近到 4 米以内')
         if(p.silenced||cool('ask',3500)||!['hug','hand'].includes(m.kind))return
         q.request={key:token(),from:p.id,kind:m.kind,expires:now+12000}
         this.remember?.(q)
@@ -212,7 +281,7 @@ export class Room {
       }
       case 'accept': {
         const a=p.request;p.request=null
-        if(!q?.conn||!a||a.key!==m.key||q.silenced||a.from!==q.id||a.expires<now||distance(p,q)>4)return tip('邀请已失效')
+        if(!q?.conn||q.seat!=null||!a||a.key!==m.key||q.silenced||a.from!==q.id||a.expires<now||distance(p,q)>4)return tip('邀请已失效')
         if(p.pair||q.pair)return tip('对方正在互动')
         p.pair=q.id;q.pair=p.id;p.pose=q.pose=a.kind;p.hugEnd=q.hugEnd=now+3500
         profile(p);profile(q);break

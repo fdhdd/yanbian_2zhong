@@ -52,3 +52,20 @@ export function yanjiTime(ms){
   const iso=local.toISOString()
   return {clock:iso.slice(11,16),day:iso.slice(0,10),phase,light}
 }
+
+// A public, self-selected class label. Never use a supplied label to authorize a query.
+export function classId(year,section){
+  if(typeof year!=='string'||typeof section!=='string'||!/^\d{4}$/.test(year)||+year<1900||+year>2100)return ''
+  let code=section.normalize('NFKC').toUpperCase().trim().replace(/班$/,'').trim()
+  const numeric=code.match(/^(?:高三)?\(?(\d{1,3})\)?$/)
+  if(numeric)code=String(+numeric[1])
+  if(!/^[\p{L}\d]{1,8}$/u.test(code)||/^\d+$/.test(code)&&(+code<1||+code>999))return ''
+  return year+'-'+code
+}
+export function classTitle(group){
+  return group?group.slice(0,4)+' 届 '+group.slice(5)+' 班':''
+}
+export function kinship(a,b){
+  if(!a||!b)return ''
+  return a===b?'同班':a.slice(0,4)===b.slice(0,4)?'同届':''
+}

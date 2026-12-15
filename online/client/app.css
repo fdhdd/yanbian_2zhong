@@ -70,3 +70,44 @@ body:not(.lobby) #entry,.lobby #online,.lobby #ui,.solo #bar,.solo #actions,.tak
 }
 @media(max-width:370px){#actions button{padding:8px 5px}#nav button{padding:9px 4px}}
 @media(max-height:540px){header,#hint{display:none}#bar{top:4%;left:2%;transform:none}#tools{top:4%}#actions{right:2%;bottom:20%;flex-direction:column;transform:none}#actions button{padding:6px}#joystick{bottom:10%}#panel{top:4%;max-height:92dvh}footer{bottom:3%}}
+
+#classOption{margin:-7px 0 16px;font-size:13px}
+#classOption label{padding:0;gap:9px;border-radius:3px}
+#classOption label:hover{background:none;color:var(--gold)}
+#entry #joinClass{width:15px;height:15px;accent-color:var(--gold);margin:0}
+#optional{color:#bfd1e2;font-size:12px}
+#classFields p{font-size:12px;margin:8px 0 0;line-height:1.65;color:#e0e8f1}
+.fields{display:grid;grid-template-columns:1.13fr 1fr;gap:8px;margin-top:10px}
+#entry .fields input,#panel .fields input{font-size:13px;padding:11px 9px;min-width:0}
+#graduates,#classPhoto,#backYard{color:var(--gold)}
+#classNav,.indoors #actions,.indoors #joystick,.indoors footer,.indoors #snow,.indoors #wall{display:none}
+.indoors #classNav{display:block;position:fixed;bottom:5%;left:50%;transform:translateX(-50%);width:max-content;text-align:center}
+#classNav .capsule{position:static;justify-content:center}
+#deskHint{font-size:13px;width:max-content;padding:6px 13px;border-radius:22px;background:#112138b3;margin:0 auto 10px;letter-spacing:.05em}
+#feed .classCard{position:relative;background:linear-gradient(120deg,#2c5a50,#173d3d);border:1px solid #8bb9a577;box-shadow:inset 0 0 0 4px #ffffff08;border-radius:12px;padding:18px;text-align:center;margin-bottom:10px}
+.classCard strong{font:25px KaiTi,SimSun,serif;display:block;letter-spacing:.05em}
+#feed .classCard p{color:#cbdfd6;padding:9px 0 0}
+#feed .tabs{display:flex;gap:5px;margin:7px 0}
+#feed .tabs button{flex:1;margin:0;padding:9px 4px}
+#feed .tabs .selected,#feed .join{background:var(--gold);color:#182537}
+#feed .join{width:100%;font-size:14px;margin:8px 0;padding:12px}
+#feed .classmate{color:#ffdaae}#feed .peer{color:#a3e2db}
+#feed .inscription{color:#3f372a;background:repeating-linear-gradient(#f8f1df,#f8f1df 25px,#dad7c8 26px);line-height:26px;padding:13px 15px 10px;border-radius:6px;margin:10px 0;font-family:KaiTi,serif;font-size:17px;overflow-wrap:anywhere;user-select:text}
+#feed .inscription small{display:block;text-align:right;font:12px/26px sans-serif;letter-spacing:0;color:#705445}
+#feed .inscription button{background:#5e473615;color:#705445;padding:5px 9px}
+#feed .desks{display:grid;grid-template-columns:repeat(8,1fr);gap:6px 3px;margin:8px 0}
+#feed .desks button{padding:5px 1px;margin:0;font:12px monospace;border-radius:5px;border-bottom:2px solid #b5ada3}
+#feed .desks button:disabled{background:#83dacd;color:#143943;opacity:1}
+#feed .desks .mine:disabled{background:var(--gold);color:#663c17}
+#feed .desks button:nth-child(2n){margin-right:4px}
+@media(max-width:700px){
+ #bar button{padding:8px 7px}
+ #bar{max-width:98vw}
+ #classNav .capsule button{font-size:12px;padding:10px 7px}
+ #deskHint{font-size:11px}
+}
+@media(max-width:370px){
+ #bar button{padding:8px 5px} #members time{display:none}
+ #classNav .capsule button{padding:9px 5px}
+}
+@media(max-height:540px){.indoors #classNav{bottom:3%}#deskHint{display:none}#bar button{padding:7px}}

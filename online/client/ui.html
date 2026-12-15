@@ -7,6 +7,13 @@
   <form id="enter">
    <input id="nick" aria-label="昵称" maxlength="12" placeholder="昵称，留空使用访客编号" autocomplete="off">
    <div id="coats" aria-label="选择冬装颜色"></div>
+   <div id="classOption">
+    <label><input id="joinClass" type="checkbox">加入毕业班 <span id="optional">选填</span></label>
+    <div id="classFields" hidden>
+     <div class="fields"><input id="year" placeholder="毕业年份，如 2020" aria-label="毕业年份" inputmode="numeric" maxlength="4"><input id="section" placeholder="班级，如 3 班" aria-label="班级代号" maxlength="10"></div>
+     <p>班级标识在校园内公开，昵称会记入本班名册。按代号加入，无身份验证。</p>
+    </div>
+   </div>
    <input id="code" aria-label="邀请链接或房间码" placeholder="粘贴邀请链接或房间码" hidden autocomplete="off">
    <button id="go" class="primary">进入常驻校园</button>
    <div class="switch"><button id="private" type="submit">创建临时房</button><button id="mode" type="button">已有邀请</button><button id="solo" type="button">独自看雪</button></div>
@@ -17,8 +24,15 @@
 <div id="online">
  <nav id="bar" class="capsule">
   <button id="members"><em></em><b>1 人</b><time>60:00</time></button>
-  <button id="share">邀请</button><button id="chat">聊天</button><button id="wall">留言</button>
+  <button id="share">邀请</button><button id="chat">聊天</button><button id="wall">留言</button><button id="graduates" hidden>班级</button>
  </nav>
+ <div id="classNav">
+  <div id="deskHint"></div>
+  <div class="capsule">
+   <button id="fullRoom">全景</button><button id="myDesk">我的座位</button><button id="podium">讲台</button>
+   <button id="classWave">挥手</button><button id="classPhoto">毕业照</button><button id="backYard">回操场</button>
+  </div>
+ </div>
  <div id="actions" class="capsule">
   <button id="greet">挥手</button><button id="seat">坐下</button><button id="throw">扔雪球</button>
   <button id="buildSnow">堆雪人</button><button id="cameraBtn">合影</button><button id="more">房间</button>
