@@ -1,4 +1,5 @@
-import {destination,allowed,snowAt,classId} from './world.mjs'
+import {Snowfield} from './snowfield.mjs'
+import {destination,allowed,classId} from './world.mjs'
 export const token=()=>crypto.randomUUID().replaceAll('-','')
 const clean=(s,n)=>typeof s==='string'?Array.from(s.replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g,' ').trim()).slice(0,n).join(''):''
 const distance=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)
@@ -9,6 +10,7 @@ export class Room {
     this.state=saved||{expires:Date.now()+lifetime,host:0,locked:false,time:1,weather:2,snow:0,last:0,notes:[],serial:0,users:[]}
     this.book=book
     if(book)Object.assign(this.state,book.read(),{expires:null,host:0,time:'auto'})
+    this.snowfield=new Snowfield(this)
     this.clients=new Map()
     this.peers=new Map()
     this.dirty=new Set()
@@ -82,7 +84,7 @@ export class Room {
       this.inClass(p,{t:'classUpdate',kind:'visits'},false,p)
     }
     this.send(c,{t:'welcome',id:p.id,code:this.code,serverTime:now,resume:p.secret,epoch:p.epoch,
-      world:this.world(),users:this.active.map(u=>this.info(u)),positions:this.active.map(u=>this.pos(u)),chat:this.chat})
+      figures:this.snowfield.list(p),world:this.world(),users:this.active.map(u=>this.info(u)),positions:this.active.map(u=>this.pos(u)),chat:this.chat})
     this.all({t:'add',user:this.info(p),pos:this.pos(p),host:s.host},c)
     this.changed=true
   }
@@ -152,7 +154,7 @@ export class Room {
       this.dirty.add(p);this.changed=true
     }
     const q=Number.isInteger(m.id)?this.peers.get(m.id):null
-    if(p.seat!=null&&['move','warp','ball','sit','ask','accept','snow'].includes(m.t))return
+    if(p.seat!=null&&['move','warp','ball','sit','ask','accept','snow','figure'].includes(m.t))return
     switch(m.t){
       case 'enroll': {
         if(!this.book)return
@@ -256,13 +258,8 @@ export class Room {
         if(!s.notes.some(n=>n.id===m.key&&(s.host===p.id||n.author===p.id)))return
         s.notes=s.notes.filter(n=>n.id!==m.key||(s.host!==p.id&&n.author!==p.id))
         refresh();break
-      case 'snow':
-        if(Math.hypot(p.x-snowAt[0],p.z-snowAt[1])>10)return tip('回到跑道集合点，再一起堆雪人')
-        if(s.snow!==m.step||s.snow>=3)return tip('雪人进度已更新')
-        if(s.last===p.id)return tip('轮到另一位同伴啦')
-        if(this.book)Object.assign(s,this.book.build(s.snow,p.id))
-        else {s.snow++;s.last=p.id}
-        refresh();break
+      case 'figure':this.snowfield.act(p,m,clean,cool);break
+      case 'snow':return tip('堆雪人功能已升级，请刷新网页')
       case 'wave':case 'ball':
         if(cool('emote',1300))return
         if(p.seat!=null)this.inClass(p,{t:'wave',id:p.id},true)
@@ -289,7 +286,6 @@ export class Room {
       case 'host':{
         if(this.book||s.host!==p.id||cool('host',250))return
         if(m.action==='lock')s.locked=!s.locked
-        else if(m.action==='reset'){s.snow=0;s.last=0}
         else if(m.action==='weather')s.weather=(s.weather+1)%3
         else if(m.action==='time')s.time=(s.time+1)%3
         else if(m.action==='photo'&&!cool('photo',10000))return this.all({t:'photo'})

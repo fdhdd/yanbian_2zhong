@@ -111,3 +111,21 @@ body:not(.lobby) #entry,.lobby #online,.lobby #ui,.solo #bar,.solo #actions,.tak
  #classNav .capsule button{padding:9px 5px}
 }
 @media(max-height:540px){.indoors #classNav{bottom:3%}#deskHint{display:none}#bar button{padding:7px}}
+
+#snowPlace,.placing #bar,.placing #actions,.placing footer{display:none}
+.placing #snowPlace{display:block;position:fixed;bottom:6%;left:50%;transform:translateX(-50%);width:max-content;max-width:96vw;text-align:center}
+#snowPlace .capsule{position:static;justify-content:center}
+#siteHint{padding:8px 13px;background:#132942c9;border-radius:18px;font-size:13px;margin-bottom:8px}
+#confirmSnow{background:var(--gold);color:#312719;font-weight:bold}
+#feed .snowInput{padding:10px 12px;margin-bottom:7px}
+#feed .snowChoices{display:flex;align-items:center;gap:4px;font-size:13px;min-height:42px}
+#feed .snowChoices button{padding:7px 9px;margin:0}
+#feed .snowChoices button:first-child{margin-left:6px}
+#feed .snowChoices button[aria-pressed=true]:not(.swatch){background:#ffdda9;color:#342314}
+#feed .snowChoices .swatch{width:24px;height:24px;border-radius:50%;margin:0 3px;border:1px solid #ffffff50}
+#feed .snowChoices .swatch[aria-pressed=true]{outline:2px solid white;outline-offset:2px}
+#feed .snowTag{font-size:13px;padding:9px 0}
+#panel .snowTag input{accent-color:var(--gold);width:16px;height:16px}
+#feed .snowCard{background:linear-gradient(145deg,#32566e,#24374d);overflow-wrap:anywhere}
+@media(max-width:500px){#snowPlace button{font-size:13px;padding:10px}#feed .snowChoices{gap:2px}#feed .snowChoices button{padding:6px 7px}#siteHint{font-size:12px}}
+@media(max-height:500px){.placing #snowPlace{bottom:2%}#snowPlace button{padding:7px 9px}}

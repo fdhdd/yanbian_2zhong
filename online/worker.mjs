@@ -38,7 +38,10 @@ export class Campus extends DurableObject{
         return
       }
       const saved=await ctx.storage.get('state')
-      if(saved&&saved.state.expires>Date.now())this.room=new Room(saved.code,saved.state)
+      if(saved&&saved.state.expires>Date.now()){
+        if(saved.split)saved.state.figures=await ctx.storage.get('figures')||[]
+        this.room=new Room(saved.code,saved.state)
+      }
     })
   }
   campus(){
@@ -89,8 +92,10 @@ export class Campus extends DurableObject{
   webSocketError(c){this.webSocketClose(c)}
   async save(){
     const r=this.room
-    if(r?.changed && Date.now()<r.state.expires)
-      await this.ctx.storage.put('state',{code:r.code,state:r.save()})
+    if(r?.changed && !r.book && Date.now()<r.state.expires){
+      const {figures,...state}=r.save()
+      await this.ctx.storage.put({state:{code:r.code,state,split:true},figures})
+    }
   }
   async fetch(req){
     const [,action,code]=new URL(req.url).pathname.split('/')

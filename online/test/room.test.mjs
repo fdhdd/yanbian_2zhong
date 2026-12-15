@@ -83,16 +83,20 @@ test('nearby actions require a matching offer and consent; hug ends',()=>{
  r.tick(Date.now()+4000)
  assert.equal(r.active[1].pair,0)
 })
-test('alternate snowman, snapshot restoration, expiry',()=>{
+const creation={action:'create',hat:2,scarf:0,face:1,size:1,x:4,z:34,title:'小白'}
+test('collaborative snowman, snapshot restoration, expiry',()=>{
  const r=new Room(token()),a=join(r),b=join(r)
- a.emit('snow',{step:0});a.emit('snow',{step:1})
- assert.equal(r.state.snow,1)
- b.emit('snow',{step:1});a.emit('snow',{step:2})
+ a.emit('figure',creation)
+ const key=a.log.at(-1).item.id
+ assert.equal(b.log.at(-1).item.mine,false)
+ b.emit('figure',{action:'build',key,rev:1})
+ r.active[0].limits.sculpt=0
+ a.emit('figure',{action:'build',key,rev:2})
  a.emit('note',{text:'一场雪'})
  const restored=new Room(r.code,structuredClone(r.save()))
  const c=join(restored,{resume:a.w.resume})
  assert.equal(c.w.world.notes.length,1)
- assert.equal(c.w.world.snow,3)
+ assert.equal(c.w.figures[0].step,3);assert.ok(c.w.figures[0].mine)
  restored.tick(Date.now()+lifetime+1)
  assert.equal(c.code,4004)
 })
@@ -118,11 +122,11 @@ test('campus stays open for years, nobody can lock or retire the campus',()=>{
  assert.equal(r.state.host,0)
  assert.equal(r.state.expires,null)
  assert.equal(r.state.time,'auto')
- a.emit('snow',{step:0})
+ a.emit('figure',creation)
  const another=new Room('campus',null,book)
  const b=join(another)
  assert.ok(b.w.id>a.w.id)
- assert.equal(b.w.world.snow,1)
+ assert.equal(b.w.figures[0].step,1)
  db.close()
 })
 test('older campus notes remain readable, no disclosure of author key, delete only as author',()=>{
@@ -232,5 +236,74 @@ test('100 classmates can choose unique desks, visitors paginate',()=>{
  assert.equal(first.rows.length,20);assert.ok(first.more)
  a.emit('classPage',{kind:'visits',before:first.rows.at(-1).id})
  assert.equal(a.log.at(-1).rows[0].id,80)
+ db.close()
+})
+
+test('legacy snowman migrates once, with no new owner, and can be finished',()=>{
+ const {db,book}=school()
+ db.exec('UPDATE campus SET snow=2 WHERE id=1')
+ const r=new Room('campus',null,book),a=join(r,{owner:token()})
+ assert.equal(a.w.figures.length,1)
+ const legacy=a.w.figures[0]
+ assert.equal(legacy.step,2);assert.equal(legacy.mine,false)
+ a.emit('figure',{action:'remove',key:legacy.id,rev:1})
+ assert.equal(r.snowfield.items.length,1)
+ a.emit('figure',{action:'build',key:legacy.id,rev:1})
+ const again=new Room('campus',null,book)
+ assert.equal(again.snowfield.items.length,1)
+ assert.equal(again.snowfield.items[0].step,3)
+ db.close()
+})
+test('figure owner, memo, collaboration, stale edits, class tag, moving and deleting after restart',()=>{
+ const {db,r,book}=school(),owner=token()
+ const a=join(r,{owner,grad}),b=join(r)
+ a.emit('figure',{...creation,memo:'冬天'.repeat(32),tag:true,group:'fake'})
+ const s=a.log.at(-1).item
+ assert.equal(s.group,'2020-3');assert.equal(s.memo.length,36)
+ assert.ok(!JSON.stringify(a.log).includes(owner));assert.ok(!JSON.stringify(b.log).includes(owner))
+ const act={key:s.id,rev:s.rev}
+ for(const action of ['move','remove','edit'])b.emit('figure',{...act,action,x:0,z:35})
+ assert.equal(r.snowfield.items[0].x,4)
+ a.emit('figure',{...act,action:'invite',target:2})
+ assert.equal(b.log.at(-1).t,'figureInvite')
+ b.emit('figure',{...act,action:'build'})
+ a.emit('figure',{...act,action:'build'})
+ assert.equal(r.snowfield.items[0].step,2)
+ const restored=new Room('campus',null,book),c=join(restored,{owner,grad})
+ assert.ok(c.w.figures[0].mine)
+ c.emit('figure',{...act,action:'move',x:0,z:36,rev:2})
+ assert.equal(book.snowList()[0].x,0)
+ restored.clients.get(c).limits.sculpt=0
+ c.emit('figure',{...creation,...act,action:'edit',hat:3,rev:3})
+ assert.equal(book.snowList()[0].hat,3)
+ restored.clients.get(c).limits.sculpt=0
+ c.emit('figure',{...act,action:'remove',rev:4})
+ assert.equal(book.snowList().length,0)
+ db.close()
+})
+test('validation, overlapping bases, browser quota and 200-figure capacity',()=>{
+ const {db,r,book}=school(),owner=token(),a=join(r,{owner})
+ function make(c,data){
+   r.clients.get(c).limits.sculpt=0
+   c.emit('figure',{...creation,...data})
+ }
+ for(const bad of [{x:300},{hat:12},{size:-1},{scarf:1.1},{x:null},{z:Infinity},{x:1,z:50}])make(a,bad)
+ assert.equal(r.snowfield.items.length,0)
+ make(a,{});make(a,{x:4.4});assert.equal(r.snowfield.items.length,1)
+ make(a,{x:1});make(a,{x:-2})
+ const sibling=join(r,{owner})
+ make(sibling,{x:7})
+ assert.equal(r.snowfield.items.length,3)
+ let c
+ for(let i=0;i<198;i++){
+   if(i%3===0)c=join(r)
+   const x=i%20*3-30,z=Math.floor(i/20)*3-15
+   Object.assign(r.clients.get(c),{x,z:z+3})
+   make(c,{x,z})
+ }
+ assert.equal(c.log.at(-1).t,'tip')
+ assert.equal(book.snowList().length,200)
+ const another=new Room('campus',null,book)
+ assert.equal(join(another).w.figures.length,200)
  db.close()
 })

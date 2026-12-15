@@ -16,7 +16,7 @@ export function start(port=8787,lan=false,database=null){
   const book=new CampusBook((sql,...args)=>db.prepare(sql).all(...args))
   const campus=new Room('campus',null,book)
   const base=new URL('./dist/',import.meta.url)
-  const files=new Map(['index.html','client.js','people.js','graduates.js','schoolroom.js','app.css','world.mjs','ground.jpg','sky.jpg','snow-n.jpg','ao.png','noise.png','three.min.js','three.LICENSE'].map(n=>[n,readFileSync(new URL(n,base))]))
+  const files=new Map(['index.html','client.js','people.js','graduates.js','schoolroom.js','snow.js','sculpt.js','app.css','world.mjs','ground.jpg','sky.jpg','snow-n.jpg','ao.png','noise.png','three.min.js','three.LICENSE'].map(n=>[n,readFileSync(new URL(n,base))]))
   const rooms=new Map()
   const server=createServer((req,res)=>{
     const name=req.url.split('?')[0].slice(1)||'index.html'

@@ -15,6 +15,7 @@
     "preview": "node build.mjs && wrangler dev --local",
     "deploy": "node build.mjs && wrangler deploy",
     "check:worker": "node build.mjs && wrangler deploy --dry-run --outdir .dry-run && node test/worker.mjs",
+    "check:snow": "node build.mjs && node test/snow.mjs",
     "check:campus": "node build.mjs && node test/campus.mjs",
     "check:graduates": "node build.mjs && node test/graduates.mjs"
   },

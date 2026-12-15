@@ -3,7 +3,7 @@ import {fileURLToPath} from 'node:url'
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
 const read=f=>fs.readFileSync(f,'utf8').replace(/^\uFEFF/,'')
 fs.mkdirSync('dist',{recursive:true})
-for(const name of ['app.css','client.js','people.js','graduates.js','schoolroom.js'])fs.copyFileSync('client/'+name,'dist/'+name)
+for(const name of ['app.css','client.js','people.js','graduates.js','schoolroom.js','snow.js','sculpt.js'])fs.copyFileSync('client/'+name,'dist/'+name)
 for(const name of ['ground.jpg','noise.png','sky.jpg','snow-n.jpg','ao.png','three.min.js'])fs.copyFileSync('../src/'+name,'dist/'+name)
 fs.copyFileSync('world.mjs','dist/world.mjs')
 let js=read('../src/main.js')

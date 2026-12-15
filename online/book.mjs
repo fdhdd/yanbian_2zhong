@@ -9,7 +9,13 @@ export class CampusBook {
     query('CREATE INDEX IF NOT EXISTS class_recent ON classmates(cohort,id)')
     query('CREATE TABLE IF NOT EXISTS yearbook (id INTEGER PRIMARY KEY AUTOINCREMENT, cohort TEXT NOT NULL, owner TEXT NOT NULL, name TEXT NOT NULL, author INTEGER, text TEXT NOT NULL, stamp INTEGER NOT NULL, UNIQUE(cohort,owner))')
     query('CREATE INDEX IF NOT EXISTS class_entries ON yearbook(cohort,id)')
+    query('CREATE TABLE IF NOT EXISTS snowmen (id TEXT PRIMARY KEY,data TEXT NOT NULL)')
   }
+  snowList(){return this.query('SELECT data FROM snowmen').map(r=>JSON.parse(r.data))}
+  putSnow(item){
+    this.query('INSERT INTO snowmen(id,data) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data',item.id,JSON.stringify(item))
+  }
+  removeSnow(id){this.query('DELETE FROM snowmen WHERE id=?',id)}
   visit(p,now){
     this.query('INSERT INTO classmates(cohort,owner,name,seen,author) VALUES(?,?,?,?,?) ON CONFLICT(cohort,owner) DO UPDATE SET name=excluded.name,seen=excluded.seen,author=excluded.author',
       p.group,p.owner,p.name,now,p.id)

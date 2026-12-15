@@ -1,4 +1,4 @@
-import {surface,snowAt,kinship} from '/world.mjs'
+import {surface,kinship} from '/world.mjs'
 export const palette=['#a64b38','#39718a','#845576','#967337','#4d5998','#367665','#653b54','#44536b']
 const mat=new T.MeshStandardMaterial({roughness:.88})
 const round=new T.SphereGeometry(1,10,8)
@@ -72,27 +72,6 @@ export function toss([id,x,z,a]){
  projectiles.push({id,x:x/100,y:1.44+(surface(x/100,z/100)||0),z:z/100,a:a/100,start:performance.now()})
  if(projectiles.length>110)projectiles.shift()
 }
-function snowman(n){
- const [x,z]=snowAt,white=0xe3ecf6
- if(!n)return
- ell(x,.02,z,1.94,1,1.94,0x243c51,dark)
- ell(x,.4,z,.47,.445,.47,white)
- if(n<2)return
- ell(x,.94,z,.34,.36,.34,white)
- ell(x,1.14,z,.31,.078,.31,0xa03a31)
- for(const side of [-1,1]){
-  segment(new T.Vector3(x+side*.23,.91,z),new T.Vector3(x+side*.67,1.27,z-.13),.03,0x554239)
-  for(let j=0;j<2;j++)ell(x,.87+j*.153,z+.332*side,.031,.031,.031,0x2f3743)
- }
- if(n<3)return
- ell(x,1.39,z,.26,.26,.26,white)
- for(const side of [-1,1]){
-  for(const e of [-1,1])ell(x+e*.085,1.43,z+side*.242,.024,.024,.024,0x283346)
-  ell(x,1.355,z+.295*side,.042,.045,.104,0xec8437)
- }
- ell(x,1.57,z,.232,.16,.232,0x324869)
- ell(x,1.74,z,.054,.054,.054,white)
-}
 function renderPerson(p,x,y,z,a,lod,swing,t,photoshoot,atDesk=false){
  const col=palette[p.color],navy=0x263651,skin=0xe7b495,white=0xefe7d4
  const sitting=!photoshoot&&p.pose==='sit',h=atDesk?-.385:sitting?-.52:0
@@ -162,7 +141,6 @@ export function drawPeople(now,dt,me,world,photo,group=''){
  place(scene)
  if(!world)return
  let list=[...actors.values()].filter(p=>group?p.group===group:photo||p.seat==null).sort((a,b)=>a.id-b.id)
- if(!photo)snowman(world.snow)
  for(const [i,p] of list.entries()){
    p.label.visible=false
    if(photo){

@@ -1,5 +1,6 @@
 import {actors,update,locate,remove,clear,drawPeople,palette,toss,pairCenter} from './people.js'
 import {createClassUI,registration,printPhoto} from './graduates.js'
+import {snowUI} from './snow.js'
 import {renderClass} from './schoolroom.js'
 import {surface,yanjiTime,kinship,classTitle} from '/world.mjs'
 
@@ -13,6 +14,7 @@ let photo=0,saveFrame=false,restore=null,photoBlob,askTimer,joinTimer,localSnow=
 let clientTime=0,lastMotion=0,clockOffset=0,daylight=1
 let notes=[],hasOlder=false,fetching=false
 const campus=()=>room==='campus'
+const figures=snowUI({send,btn,text,offer,tab:()=>tab,show:showPanel,close:closePanel,self:()=>actors.get(me),blocked:id=>blocked.has(id)})
 const ownerKey=(()=>{
  const key='yanbian.wall.v1'
  const random=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')
@@ -115,7 +117,7 @@ function leave(reason){
  $('music').hidden=true;music.pause();dialing(false);history.replaceState(null,'','/')
  $('code').value='';setEntry(false);density.value=1;select(0)
  notes=[];hasOlder=false;attendance()
- classChat=[];indoor=false;photoGroup='';classes.sync(true)
+ classChat=[];indoor=false;photoGroup='';classes.sync(true);figures.reset()
 }
 function snap(m){
  epoch=m.epoch
@@ -139,7 +141,7 @@ function receive(m){
    if(campus()&&tab==='wall')send('page')
    clear();m.users.forEach(update);m.positions.forEach(p=>locate(p,true))
    snap({epoch:m.epoch,pos:m.positions.find(p=>p[0]===me),pitch:-.037,view:0})
-   classes.sync(true)
+   classes.sync(true);figures.reset(m.figures||[])
    $('graduates').hidden=!campus()
    body.classList.remove('lobby');$('hint').style.opacity=1
    setTimeout(()=>$('hint').style.opacity=0,5600)
@@ -147,6 +149,7 @@ function receive(m){
    syncUi();return
  }
  if(!world)return
+ if(figures.receive(m))return
  if(classes.receive(m)){
    if(m.t==='enrolled')grad=m.group?{year:m.group.slice(0,4),section:m.group.slice(5)}:undefined
    return
@@ -174,7 +177,7 @@ function receive(m){
    if(m.before)feed.scrollTop=top+feed.scrollHeight-height
    return
  }
- if(m.t==='snap'){snap(m);return}
+ if(m.t==='snap'){snap(m);if(m.figure)figures.find(m.figure);return}
  if(m.t==='tip'){toast(m.text);return}
  if(m.t==='world'){
    if(world.weather!==m.world.weather)localSnow=null
@@ -226,19 +229,20 @@ function syncUi(){
    $('prompt').hidden=true
  }
  $('members').querySelector('b').textContent=actors.size+' 人'
- $('buildSnow').textContent=world.snow===3?'已堆好':world.last===me?'等同伴':'堆雪人 '+world.snow+'/3'
- $('buildSnow').disabled=world.snow===3||world.last===me
+
  $('seat').textContent=actors.get(me)?.pose?'起身 / 松开':'坐下'
  density.value=[0,.3,1][localSnow??world.weather]
  $('more').textContent=campus()?'校园':'房间'
- if(tab&&tab!=='graduates'&&tab!=='chat'&&!(tab==='wall'&&campus()))showPanel(tab)
+ if(tab&&tab!=='snowmen'&&tab!=='graduates'&&tab!=='chat'&&!(tab==='wall'&&campus()))showPanel(tab)
 }
 function closePanel(){
+ if(tab==='snowmen')figures.stop()
  $('panel').hidden=true;tab='';$('words').blur()
 }
 function host(action,id){send('host',{action,id})}
 function showPanel(name){
  if(!world)return
+ if(name!=='snowmen'&&(tab==='snowmen'||figures.placing()))figures.stop()
  if(tab!==name){
    $('words').value=''
    if(name==='wall'&&campus()){notes=[];hasOlder=false;send('page')}
@@ -246,6 +250,7 @@ function showPanel(name){
  tab=name;keys={};$('music').hidden=true;$('panel').hidden=false
  const feed=$('feed'),owner=world.host===me
  const old=feed.scrollTop;feed.replaceChildren()
+ if(name==='snowmen'){figures.panel();return}
  if(name==='graduates'){classes.panel();return}
  $('panelTitle').textContent=({chat:classes.inside()?'教室聊天':campus()?'操场聊天':'房间聊天',wall:campus()?'校园留言墙':'雪地留言',members:'同游的人 · '+actors.size,more:'同游设置',share:'邀请同学'})[name]
  $('speak').hidden=!['chat','wall'].includes(name)
@@ -311,7 +316,7 @@ function showPanel(name){
     btn(world.locked?'解除锁定':'锁定房间',()=>host('lock'))
     btn('雪量 · '+['停雪','小雪','大雪'][world.weather],()=>host('weather'))
     btn('天色 · '+['白昼','黄昏','夜晚'][world.time],()=>host('time'))
-    btn('长阶集合',()=>host('gather'));btn('重堆雪人',()=>host('reset'))
+    btn('长阶集合',()=>host('gather'))
     btn('全员合影',()=>host('photo'))
     btn('结束活动',()=>offer('结束整场活动并清空留言？',()=>host('close')))
    }
@@ -332,7 +337,6 @@ $('speak').onsubmit=e=>{
 $('greet').onclick=()=>send('wave')
 $('seat').onclick=()=>send('sit')
 $('throw').onclick=()=>send('ball')
-$('buildSnow').onclick=()=>send('snow',{step:world.snow})
 $('cameraBtn').onclick=()=>world?.host===me?host('photo'):beginPhoto()
 const soloSnow=$('snow').onclick
 $('snow').onclick=()=>{
@@ -341,7 +345,7 @@ $('snow').onclick=()=>{
 }
 canvas.addEventListener('pointerdown',closePanel)
 window.addEventListener('keydown',e=>{
- if(e.key==='Escape')closePanel()
+ if(e.key==='Escape'){figures.stop();closePanel()}
  if(e.key==='Enter'&&online&&!e.target.matches('input,button')){showPanel('chat');$('words').focus();e.preventDefault()}
 })
 window.stick={x:0,z:0}
@@ -361,7 +365,7 @@ function download(){
 }
 function beginPhoto(group=''){
  if(photo||!world)return
- photoGroup=group;closePanel();spin(false);keys={};window.stick={x:0,z:0}
+ figures.stop();photoGroup=group;closePanel();spin(false);keys={};window.stick={x:0,z:0}
  body.classList.add('taking');photo=performance.now()+3200;$('counter').hidden=false
 }
 function draw(now,dt){
@@ -383,6 +387,7 @@ function draw(now,dt){
   clientTime=now
  }
  uni.lightLevel.value+=((campus()?daylight:[1.95,1,.09][world.time])-uni.lightLevel.value)*Math.min(1,dt*1.9)
+ figures.draw(!photo&&!classes.inside())
  if(!photo&&classes.inside())return renderClass(now,dt,me,campusTime())
  if(online&&!classes.inside()&&now-lastMotion>=334){
    const data={x:Math.round(p.x*100),z:Math.round(p.z*100),a:Math.round(Math.atan2(Math.sin(yaw),Math.cos(yaw))*100),epoch}

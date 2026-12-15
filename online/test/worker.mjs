@@ -45,8 +45,8 @@ try {
  a.send('{"t":"note","text":"雪天"}')
  assert.equal((await posted).row.text,'雪天')
  const snow=next(b)
- b.send('{"t":"snow","step":0}')
- assert.equal((await snow).world.snow,1)
+ b.send('{"t":"figure","action":"create","x":5,"z":33,"title":"初雪","size":1,"scarf":3,"hat":2,"face":1}')
+ assert.equal((await snow).item.step,1)
  const move=next(b)
  a.send(JSON.stringify({t:'move',epoch:w.epoch,x:210,z:3940,a:0}))
  assert.equal((await move).positions[0][1],210)
@@ -67,7 +67,9 @@ try {
  url=await mf.ready
  assert.equal(await count(),0)
  const [again,wake]=await join('campus',grad)
- assert.equal(wake.world.snow,1)
+ assert.equal(wake.figures.length,1)
+ assert.equal(wake.figures[0].title,'初雪')
+ assert.ok(wake.figures[0].mine)
  const page=next(again)
  again.send('{"t":"page"}')
  const row=(await page).rows[0]

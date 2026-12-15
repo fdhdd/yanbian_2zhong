@@ -69,3 +69,16 @@ export function kinship(a,b){
   if(!a||!b)return ''
   return a===b?'同班':a.slice(0,4)===b.slice(0,4)?'同届':''
 }
+
+export const snowLimit=200,personalLimit=3
+export const snowSizes=[.72,1,1.24]
+export function snowSite(x,z,items,id='',size=1){
+ if(!Number.isFinite(x)||!Number.isFinite(z))return '请在平地上选址'
+ const radius=.8*snowSizes[size]
+ for(let i=0;i<9;i++){
+   const u=x+(i===8?0:radius*Math.cos(i*Math.PI/4)),v=z+(i===8?0:radius*Math.sin(i*Math.PI/4))
+   if(surface(u,v)!==0||v< -45.7)return '请避开长阶、球门和场地边缘'
+ }
+ if(items.some(s=>s.id!==id&&Math.hypot(x-s.x,z-s.z)<radius+.8*snowSizes[s.size]+.35))return '离另一位雪人太近了'
+ return ''
+}
