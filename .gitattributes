@@ -2,6 +2,7 @@
 *.jpg binary
 *.png binary
 *.glb binary
-index.html -diff
-compare.html -diff
+index.html -text -diff
+compare.html -text -diff
 src/three.min.js -diff
+*.zip binary

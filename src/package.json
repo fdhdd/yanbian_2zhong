@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "scripts": { "export": "node render.cjs" },
+  "devDependencies": { "playwright-core": "1.66.0" }
+}
