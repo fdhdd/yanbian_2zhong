@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.jpg binary
+*.png binary
+*.glb binary
+index.html -diff
+compare.html -diff
+src/three.min.js -diff
