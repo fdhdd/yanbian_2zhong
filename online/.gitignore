@@ -1,0 +1,7 @@
+dist/
+.dry-run/
+.wrangler/
+test/results/
+.env*
+.dev.vars*
+*.log

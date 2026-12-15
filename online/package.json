@@ -1,0 +1,23 @@
+{
+  "dependencies": {
+    "ws": "8.23.2"
+  },
+  "name": "yanbian-snow",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node build.mjs && node server.mjs",
+    "lan": "node build.mjs && node server.mjs --lan",
+    "test": "node build.mjs && node --test test/room.test.mjs",
+    "check": "node build.mjs && node test/browser.mjs",
+    "load": "node build.mjs && node test/load.mjs",
+    "preview": "node build.mjs && wrangler dev --local",
+    "deploy": "node build.mjs && wrangler deploy",
+    "check:worker": "node build.mjs && wrangler deploy --dry-run --outdir .dry-run && node test/worker.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.0",
+    "wrangler": "4.173.1"
+  }
+}

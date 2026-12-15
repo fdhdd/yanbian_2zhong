@@ -4,7 +4,15 @@
 
 ![从跑道望向教学楼和旗台](教学楼长阶.jpg)
 
-## 打开场景
+## 冬日同游 · 多人版
+
+[下载多人版 ZIP](https://github.com/fdhdd/yanbian_2zhong/raw/refs/heads/main/snow-online.zip) · [源码、测试和手动部署说明](online/README.md)
+
+房主电脑安装 Node.js 24 后完整解压，双击「本机体验.cmd」或「局域网同游.cmd」。同伴通过邀请链接加入。每场 60 分钟，最多 100 个席位，可聊天、堆雪人、在长阶集合和拍合影。没有语音。公网服务尚未部署。
+
+![百人同场模拟合影](online/docs/hundred.jpg)
+
+## 打开单人场景
 
 [下载整个项目](https://github.com/fdhdd/yanbian_2zhong/archive/refs/heads/main.zip) 后解压，用支持 WebGL 的浏览器打开 `index.html`。页面已内嵌渲染库和贴图，离线也能漫游。单独下载 [index.html](https://raw.githubusercontent.com/fdhdd/yanbian_2zhong/main/index.html) 并保存到本地也可以。
 

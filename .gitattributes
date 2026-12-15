@@ -6,3 +6,4 @@ index.html -text -diff
 compare.html -text -diff
 src/three.min.js -diff
 *.zip binary
+*.cmd text eol=crlf
